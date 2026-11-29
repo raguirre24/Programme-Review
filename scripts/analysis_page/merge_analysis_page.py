@@ -49,7 +49,7 @@ def identifier(label: str) -> str:
 
 
 # Each view: page title, (milestone note), charts, matrices and category slicer.
-FLOAT_VIEW = ["49e872ccee5ff973eea3", "84866ab77b4a247fc84b", "a443a42b6ed02244a6dc", "92a3e137070d4b221c37",
+FLOAT_VIEW = ["49e872ccee5ff973eea3", "a443a42b6ed02244a6dc", "92a3e137070d4b221c37",
               "b2626bd96758358bf97e", "fd85806e21428c03cbe2"]
 DURATION_VIEW = ["90274c44b981ead054c2", "88d7b628ca5bdd710039", "f0c9695069063ce1e7a5", "8d4942bbdcedd4a00594",
                  "c96df61f3fa0f6ec086c", "3d6eaba8af0d76028d95"]
@@ -59,7 +59,7 @@ CONSTRAINT_VIEW = ["2c9a96d5ea55dd693008", "5da707f9b0d8db0d2b6e", "ee988fbebaa0
 TOGGLED = FLOAT_VIEW + DURATION_VIEW + CONSTRAINT_VIEW
 MOVED = {DURATION_PAGE: DURATION_VIEW, CONSTRAINT_PAGE: CONSTRAINT_VIEW}
 # Data visuals of the activity-only views (charts, matrices, category slicers; not the title and note shapes).
-ACTIVITY_ONLY = FLOAT_VIEW[2:] + DURATION_VIEW[2:]
+ACTIVITY_ONLY = FLOAT_VIEW[1:] + DURATION_VIEW[2:]
 NAVIGATOR = "aa01viewnav000000001"
 VIEWS = {
     identifier("float-bookmark"): ("Float", FLOAT_VIEW),
@@ -124,25 +124,38 @@ def task_type_filter(name: str, values: list[str]) -> dict:
 
 def view_navigator() -> dict:
     """Sub-header buttons Float | Duration | Constraint, directly beneath the horizontal tab divider line."""
-    theme_colour = lambda index: {"solid": {"color": {"expr": {"ThemeDataColor": {"ColorId": index, "Percent": 0}}}}}  # noqa: E731
     return {
-        "$schema": SCHEMA + "visualContainer/2.13.0/schema.json",
+        "$schema": SCHEMA + "visualContainer/2.14.0/schema.json",
         "name": NAVIGATOR,
-        "position": {"x": 18, "y": 132, "z": 22000, "height": 44, "width": 450, "tabOrder": 22000},
+        "position": {"x": 18, "y": 134, "z": 22000, "height": 40, "width": 320, "tabOrder": 22000},
         "visual": {
             "visualType": "bookmarkNavigator",
             "objects": {
                 "bookmarks": [{"properties": {"bookmarkGroup": string(VIEW_GROUP), "allowDeselectionBookmark": expr("false"),
                                               "selectedBookmark": string(FLOAT_BOOKMARK)}}],
-                "fill": [{"properties": {"fillColor": theme_colour(9)}, "selector": {"id": "selected"}}],
-                "layout": [{"properties": {"cellPadding": expr("2L")}}],
-                "text": [{"properties": {"bold": expr("true")}, "selector": {"id": "default"}}],
+                "layout": [{"properties": {"orientation": expr("2D"), "cellPadding": expr("4L")}}],
+                "shape": [{
+                    "properties": {
+                        "tileShape": string("rectangleRoundedByPixel"),
+                        "rectangleRoundedCurve": expr("8L"),
+                    },
+                    "selector": {"id": "default"},
+                }],
+                "text": [{
+                    "properties": {
+                        "fontSize": expr("10D"),
+                        "fontFamily": string("'Segoe UI Semibold', wf_segoe-ui_semibold, helvetica, arial, sans-serif"),
+                    },
+                    "selector": {"id": "default"},
+                }],
             },
             "visualContainerObjects": {
-                "title": [{"properties": {"show": expr("false"), "text": string("Analysis view")}}],
+                "title": [{"properties": {"show": expr("false")}}],
                 "background": [{"properties": {"show": expr("false")}}],
                 "visualHeader": [{"properties": {"show": expr("false")}}],
                 "general": [{"properties": {"altText": string("Analysis view: Float, Duration or Constraint")}}],
+                "border": [{"properties": {"show": expr("false")}}],
+                "dropShadow": [{"properties": {"show": expr("false")}}],
             },
             "drillFilterOtherVisuals": True,
         },

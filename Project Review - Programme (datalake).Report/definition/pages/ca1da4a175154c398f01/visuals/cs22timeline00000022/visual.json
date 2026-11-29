@@ -154,7 +154,7 @@
             "jsonSpec": {
               "expr": {
                 "Literal": {
-                  "Value": "'{\"$schema\":\"https://vega.github.io/schema/vega-lite/v5.json\",\"description\":\"Calendar Stretch delay timeline: each delayed activity''s remaining work up to the finish it would have without dated calendar exceptions (dark, on its own workweek), the calendar days holidays, shutdowns and rostered days off add (red), and shutdowns of 7+ days drawn over the bars (pale, dashed). Dates arrive as ISO text and become UTC timestamps (time(utcParse(...))), so a day can be added numerically.\",\"data\":{\"name\":\"dataset\"},\"width\":\"container\",\"height\":\"container\",\"transform\":[{\"filter\":\"isValid(datum[''Timeline Dates'']) && datum[''Timeline Dates''] != ''''\"},{\"calculate\":\"split(datum[''Timeline Dates''], ''|'')\",\"as\":\"dates\"},{\"calculate\":\"time(utcParse(datum.dates[0], ''%Y-%m-%d''))\",\"as\":\"Remaining start\"},{\"calculate\":\"time(utcParse(datum.dates[1], ''%Y-%m-%d''))\",\"as\":\"Exception-free finish\"},{\"calculate\":\"time(utcParse(datum.dates[2], ''%Y-%m-%d''))\",\"as\":\"Scheduled finish\"},{\"calculate\":\"time(utcParse(datum.dates[3], ''%Y-%m-%d''))\",\"as\":\"Data date\"},{\"calculate\":\"utcFormat(datum[''Remaining start''], ''%d-%b-%y'')\",\"as\":\"Remaining start text\"},{\"calculate\":\"utcFormat(datum[''Exception-free finish''], ''%d-%b-%y'')\",\"as\":\"Exception-free finish text\"},{\"calculate\":\"utcFormat(datum[''Scheduled finish''], ''%d-%b-%y'')\",\"as\":\"Scheduled finish text\"},{\"calculate\":\"utcFormat(datum[''Data date''], ''%d-%b-%y'')\",\"as\":\"Data date text\"},{\"calculate\":\"datum[''Exception-free finish''] + 86400000\",\"as\":\"exceptionFreeEnd\"},{\"calculate\":\"datum[''Scheduled finish''] + 86400000\",\"as\":\"finishEnd\"},{\"calculate\":\"''+'' + format(datum[''Delay Days''], '','') + '' d''\",\"as\":\"delayLabel\"},{\"calculate\":\"isValid(datum[''Stretch Ratio'']) ? format(datum[''Stretch Ratio''], '',.2f'') + ''x'' : ''''\",\"as\":\"Stretch ratio text\"},{\"calculate\":\"datum.__selected__ == ''off'' ? 0.35 : 1\",\"as\":\"rowOpacity\"},{\"calculate\":\"0.55 * datum.rowOpacity\",\"as\":\"shutdownOpacity\"}],\"encoding\":{\"y\":{\"field\":\"Activity\",\"type\":\"nominal\",\"sort\":{\"field\":\"Stretch Ratio\",\"op\":\"max\",\"order\":\"descending\"},\"axis\":{\"title\":null,\"labelLimit\":150,\"labelFontSize\":10}}},\"layer\":[{\"mark\":{\"type\":\"bar\",\"color\":\"#404040\",\"height\":{\"band\":0.55}},\"encoding\":{\"x\":{\"field\":\"Remaining start\",\"type\":\"temporal\",\"scale\":{\"type\":\"utc\"}},\"x2\":{\"field\":\"exceptionFreeEnd\"},\"opacity\":{\"field\":\"rowOpacity\",\"type\":\"quantitative\",\"scale\":null},\"tooltip\":[{\"field\":\"Activity\",\"title\":\"Activity\"},{\"field\":\"Name\",\"title\":\"Name\"},{\"field\":\"Calendar\",\"title\":\"Calendar\"},{\"field\":\"Remaining start text\",\"title\":\"Remaining start\"},{\"field\":\"Exception-free finish text\",\"title\":\"Finish without calendar exceptions\"},{\"field\":\"Stretch ratio text\",\"title\":\"Calendar vs working ratio\"},{\"field\":\"Total Float\",\"type\":\"quantitative\",\"format\":\",.1f\",\"title\":\"Total float (working days)\"}]}},{\"transform\":[{\"filter\":\"datum[''Delay Days''] > 0\"}],\"mark\":{\"type\":\"bar\",\"color\":\"#C00000\",\"height\":{\"band\":0.55}},\"encoding\":{\"x\":{\"field\":\"exceptionFreeEnd\",\"type\":\"temporal\",\"scale\":{\"type\":\"utc\"}},\"x2\":{\"field\":\"finishEnd\"},\"opacity\":{\"field\":\"rowOpacity\",\"type\":\"quantitative\",\"scale\":null},\"tooltip\":[{\"field\":\"Activity\",\"title\":\"Activity\"},{\"field\":\"Name\",\"title\":\"Name\"},{\"field\":\"Exception-free finish text\",\"title\":\"Finish without calendar exceptions\"},{\"field\":\"Scheduled finish text\",\"title\":\"Scheduled finish\"},{\"field\":\"Delay Days\",\"type\":\"quantitative\",\"format\":\",\",\"title\":\"Calendar-driven delay (days)\"},{\"field\":\"Stretch ratio text\",\"title\":\"Calendar vs working ratio\"}]}},{\"transform\":[{\"filter\":\"isValid(datum[''Shutdown Bands'']) && datum[''Shutdown Bands''] != ''''\"},{\"calculate\":\"split(datum[''Shutdown Bands''], '';'')\",\"as\":\"band\"},{\"flatten\":[\"band\"]},{\"calculate\":\"time(utcParse(split(datum.band, ''|'')[0], ''%Y-%m-%d''))\",\"as\":\"Shutdown from\"},{\"calculate\":\"time(utcParse(split(datum.band, ''|'')[1], ''%Y-%m-%d''))\",\"as\":\"Shutdown to\"},{\"calculate\":\"datum[''Shutdown to''] + 86400000\",\"as\":\"bandEnd\"},{\"calculate\":\"utcFormat(datum[''Shutdown from''], ''%d-%b-%y'') + '' to '' + utcFormat(datum[''Shutdown to''], ''%d-%b-%y'')\",\"as\":\"Shutdown\"}],\"mark\":{\"type\":\"bar\",\"color\":\"#FFFFFF\",\"stroke\":\"#595959\",\"strokeWidth\":1,\"strokeDash\":[3,2],\"height\":{\"band\":0.8}},\"encoding\":{\"x\":{\"field\":\"Shutdown from\",\"type\":\"temporal\",\"scale\":{\"type\":\"utc\"}},\"x2\":{\"field\":\"bandEnd\"},\"opacity\":{\"field\":\"shutdownOpacity\",\"type\":\"quantitative\",\"scale\":null},\"tooltip\":[{\"field\":\"Activity\",\"title\":\"Activity\"},{\"field\":\"Name\",\"title\":\"Name\"},{\"field\":\"Shutdown\",\"title\":\"Shutdown (no working days)\"}]}},{\"transform\":[{\"filter\":\"datum[''Delay Days''] > 0\"}],\"mark\":{\"type\":\"text\",\"align\":\"left\",\"baseline\":\"middle\",\"dx\":4,\"color\":\"#C00000\",\"fontWeight\":\"bold\",\"fontSize\":10},\"encoding\":{\"x\":{\"field\":\"finishEnd\",\"type\":\"temporal\",\"scale\":{\"type\":\"utc\"}},\"text\":{\"field\":\"delayLabel\"},\"opacity\":{\"field\":\"rowOpacity\",\"type\":\"quantitative\",\"scale\":null}}},{\"transform\":[{\"window\":[{\"op\":\"row_number\",\"as\":\"dataDateRow\"}]},{\"filter\":\"datum.dataDateRow == 1\"}],\"mark\":{\"type\":\"rule\",\"color\":\"#7F7F7F\",\"strokeDash\":[4,3]},\"encoding\":{\"x\":{\"field\":\"Data date\",\"type\":\"temporal\",\"scale\":{\"type\":\"utc\"}},\"y\":{\"value\":0},\"y2\":{\"value\":{\"expr\":\"height\"}},\"tooltip\":[{\"field\":\"Data date text\",\"title\":\"Data date\"}]}}],\"resolve\":{\"scale\":{\"x\":\"shared\"}},\"config\":{\"axisX\":{\"format\":\"%b-%y\",\"formatType\":\"utc\",\"title\":null,\"grid\":true,\"labelFontSize\":10,\"tickCount\":\"month\"}}}'"
+                  "Value": "'{\"$schema\": \"https://vega.github.io/schema/vega-lite/v5.json\", \"description\": \"Calendar Stretch delay timeline: each delayed activity''s remaining work up to the finish it would have without dated calendar exceptions (dark, on its own workweek), the calendar days holidays, shutdowns and rostered days off add (red), and shutdowns of 7+ days drawn over the bars (pale, dashed). Dates arrive as ISO text and become UTC timestamps (time(utcParse(...))), so a day can be added numerically.\", \"data\": {\"name\": \"dataset\"}, \"width\": \"container\", \"height\": \"container\", \"transform\": [{\"filter\": \"isValid(datum[''Timeline Dates'']) && datum[''Timeline Dates''] != ''''\"}, {\"calculate\": \"split(datum[''Timeline Dates''], ''|'')\", \"as\": \"dates\"}, {\"calculate\": \"time(utcParse(datum.dates[0], ''%Y-%m-%d''))\", \"as\": \"Remaining start\"}, {\"calculate\": \"time(utcParse(datum.dates[1], ''%Y-%m-%d''))\", \"as\": \"Exception-free finish\"}, {\"calculate\": \"time(utcParse(datum.dates[2], ''%Y-%m-%d''))\", \"as\": \"Scheduled finish\"}, {\"calculate\": \"time(utcParse(datum.dates[3], ''%Y-%m-%d''))\", \"as\": \"Data date\"}, {\"calculate\": \"utcFormat(datum[''Remaining start''], ''%d-%b-%y'')\", \"as\": \"Remaining start text\"}, {\"calculate\": \"utcFormat(datum[''Exception-free finish''], ''%d-%b-%y'')\", \"as\": \"Exception-free finish text\"}, {\"calculate\": \"utcFormat(datum[''Scheduled finish''], ''%d-%b-%y'')\", \"as\": \"Scheduled finish text\"}, {\"calculate\": \"utcFormat(datum[''Data date''], ''%d-%b-%y'')\", \"as\": \"Data date text\"}, {\"calculate\": \"datum[''Exception-free finish''] + 86400000\", \"as\": \"exceptionFreeEnd\"}, {\"calculate\": \"datum[''Scheduled finish''] + 86400000\", \"as\": \"finishEnd\"}, {\"calculate\": \"''+'' + format(datum[''Delay Days''], '','') + '' d''\", \"as\": \"delayLabel\"}, {\"calculate\": \"isValid(datum[''Stretch Ratio'']) ? format(datum[''Stretch Ratio''], '',.2f'') + ''x'' : ''''\", \"as\": \"Stretch ratio text\"}, {\"calculate\": \"datum.__selected__ == ''off'' ? 0.35 : 1\", \"as\": \"rowOpacity\"}, {\"calculate\": \"0.55 * datum.rowOpacity\", \"as\": \"shutdownOpacity\"}], \"encoding\": {\"y\": {\"field\": \"Activity\", \"type\": \"nominal\", \"sort\": {\"field\": \"Stretch Ratio\", \"op\": \"max\", \"order\": \"descending\"}, \"axis\": {\"title\": null, \"labelLimit\": 150, \"labelFontSize\": 10}}}, \"layer\": [{\"mark\": {\"type\": \"bar\", \"color\": \"#1F4E5F\", \"height\": {\"band\": 0.55}}, \"encoding\": {\"x\": {\"field\": \"Remaining start\", \"type\": \"temporal\", \"scale\": {\"type\": \"utc\"}}, \"x2\": {\"field\": \"exceptionFreeEnd\"}, \"opacity\": {\"field\": \"rowOpacity\", \"type\": \"quantitative\", \"scale\": null}, \"tooltip\": [{\"field\": \"Activity\", \"title\": \"Activity\"}, {\"field\": \"Name\", \"title\": \"Name\"}, {\"field\": \"Calendar\", \"title\": \"Calendar\"}, {\"field\": \"Remaining start text\", \"title\": \"Remaining start\"}, {\"field\": \"Exception-free finish text\", \"title\": \"Finish without calendar exceptions\"}, {\"field\": \"Stretch ratio text\", \"title\": \"Calendar vs working ratio\"}, {\"field\": \"Total Float\", \"type\": \"quantitative\", \"format\": \",.1f\", \"title\": \"Total float (working days)\"}]}}, {\"transform\": [{\"filter\": \"datum[''Delay Days''] > 0\"}], \"mark\": {\"type\": \"bar\", \"color\": \"#D12330\", \"height\": {\"band\": 0.55}}, \"encoding\": {\"x\": {\"field\": \"exceptionFreeEnd\", \"type\": \"temporal\", \"scale\": {\"type\": \"utc\"}}, \"x2\": {\"field\": \"finishEnd\"}, \"opacity\": {\"field\": \"rowOpacity\", \"type\": \"quantitative\", \"scale\": null}, \"tooltip\": [{\"field\": \"Activity\", \"title\": \"Activity\"}, {\"field\": \"Name\", \"title\": \"Name\"}, {\"field\": \"Exception-free finish text\", \"title\": \"Finish without calendar exceptions\"}, {\"field\": \"Scheduled finish text\", \"title\": \"Scheduled finish\"}, {\"field\": \"Delay Days\", \"type\": \"quantitative\", \"format\": \",\", \"title\": \"Calendar-driven delay (days)\"}, {\"field\": \"Stretch ratio text\", \"title\": \"Calendar vs working ratio\"}]}}, {\"transform\": [{\"filter\": \"isValid(datum[''Shutdown Bands'']) && datum[''Shutdown Bands''] != ''''\"}, {\"calculate\": \"split(datum[''Shutdown Bands''], '';'')\", \"as\": \"band\"}, {\"flatten\": [\"band\"]}, {\"calculate\": \"time(utcParse(split(datum.band, ''|'')[0], ''%Y-%m-%d''))\", \"as\": \"Shutdown from\"}, {\"calculate\": \"time(utcParse(split(datum.band, ''|'')[1], ''%Y-%m-%d''))\", \"as\": \"Shutdown to\"}, {\"calculate\": \"datum[''Shutdown to''] + 86400000\", \"as\": \"bandEnd\"}, {\"calculate\": \"utcFormat(datum[''Shutdown from''], ''%d-%b-%y'') + '' to '' + utcFormat(datum[''Shutdown to''], ''%d-%b-%y'')\", \"as\": \"Shutdown\"}], \"mark\": {\"type\": \"bar\", \"color\": \"#FFFFFF\", \"stroke\": \"#64748B\", \"strokeWidth\": 1, \"strokeDash\": [3, 2], \"height\": {\"band\": 0.8}}, \"encoding\": {\"x\": {\"field\": \"Shutdown from\", \"type\": \"temporal\", \"scale\": {\"type\": \"utc\"}}, \"x2\": {\"field\": \"bandEnd\"}, \"opacity\": {\"field\": \"shutdownOpacity\", \"type\": \"quantitative\", \"scale\": null}, \"tooltip\": [{\"field\": \"Activity\", \"title\": \"Activity\"}, {\"field\": \"Name\", \"title\": \"Name\"}, {\"field\": \"Shutdown\", \"title\": \"Shutdown (no working days)\"}]}}, {\"transform\": [{\"filter\": \"datum[''Delay Days''] > 0\"}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"dx\": 4, \"color\": \"#D12330\", \"fontWeight\": \"bold\", \"fontSize\": 10}, \"encoding\": {\"x\": {\"field\": \"finishEnd\", \"type\": \"temporal\", \"scale\": {\"type\": \"utc\"}}, \"text\": {\"field\": \"delayLabel\"}, \"opacity\": {\"field\": \"rowOpacity\", \"type\": \"quantitative\", \"scale\": null}}}, {\"transform\": [{\"window\": [{\"op\": \"row_number\", \"as\": \"dataDateRow\"}]}, {\"filter\": \"datum.dataDateRow == 1\"}], \"mark\": {\"type\": \"rule\", \"color\": \"#94A3B8\", \"strokeDash\": [4, 3]}, \"encoding\": {\"x\": {\"field\": \"Data date\", \"type\": \"temporal\", \"scale\": {\"type\": \"utc\"}}, \"y\": {\"value\": 0}, \"y2\": {\"value\": {\"expr\": \"height\"}}, \"tooltip\": [{\"field\": \"Data date text\", \"title\": \"Data date\"}]}}], \"resolve\": {\"scale\": {\"x\": \"shared\"}}, \"config\": {\"axisX\": {\"format\": \"%b-%y\", \"formatType\": \"utc\", \"title\": null, \"grid\": true, \"labelFontSize\": 10, \"tickCount\": \"month\"}}}'"
                 }
               }
             },
@@ -229,29 +229,31 @@
                 }
               }
             },
-            "text": {
+            "titleWrap": {
               "expr": {
                 "Literal": {
-                  "Value": "'Delay timeline · dark: finish without calendar exceptions · red: delay they add · dashed: shutdowns'"
+                  "Value": "true"
+                }
+              }
+            },
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'left'"
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'''Segoe UI Semibold'', wf_segoe-ui_semibold, helvetica, arial, sans-serif'"
                 }
               }
             },
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "12D"
-                }
-              }
-            },
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "ThemeDataColor": {
-                      "ColorId": 1,
-                      "Percent": 0
-                    }
-                  }
+                  "Value": "12.5D"
                 }
               }
             },
@@ -262,10 +264,10 @@
                 }
               }
             },
-            "titleWrap": {
+            "text": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "'DELAY TIMELINE · DARK: FINISH WITHOUT CALENDAR EXCEPTIONS · RED: DELAY THEY ADD · DASHED: SHUTDOWNS'"
                 }
               }
             }
@@ -282,6 +284,45 @@
                 }
               }
             },
+            "titleWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'left'"
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Segoe UI'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9.5D"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#595959'"
+                    }
+                  }
+                }
+              }
+            },
             "text": {
               "expr": {
                 "Measure": {
@@ -291,32 +332,6 @@
                     }
                   },
                   "Property": "CS Scope Prompt"
-                }
-              }
-            },
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "9D"
-                }
-              }
-            },
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "ThemeDataColor": {
-                      "ColorId": 1,
-                      "Percent": 0.4
-                    }
-                  }
-                }
-              }
-            },
-            "titleWrap": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
                 }
               }
             }
@@ -330,6 +345,182 @@
               "expr": {
                 "Literal": {
                   "Value": "'Timeline of each delayed activity from its remaining start to its finish, with shutdown periods drawn over the bars'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "border": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#DCDCDC'"
+                    }
+                  }
+                }
+              }
+            },
+            "radius": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            },
+            "width": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "dropShadow": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "preset": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Custom'"
+                }
+              }
+            },
+            "position": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Outer'"
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "95D"
+                }
+              }
+            },
+            "shadowSpread": {
+              "expr": {
+                "Literal": {
+                  "Value": "3L"
+                }
+              }
+            },
+            "shadowBlur": {
+              "expr": {
+                "Literal": {
+                  "Value": "10L"
+                }
+              }
+            },
+            "angle": {
+              "expr": {
+                "Literal": {
+                  "Value": "90L"
+                }
+              }
+            },
+            "shadowDistance": {
+              "expr": {
+                "Literal": {
+                  "Value": "10L"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#000000'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "padding": [
+        {
+          "properties": {
+            "top": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            },
+            "bottom": {
+              "expr": {
+                "Literal": {
+                  "Value": "6D"
+                }
+              }
+            },
+            "left": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            },
+            "right": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
                 }
               }
             }

@@ -55,7 +55,7 @@
                     }
                   },
                   {
-                    "value": " bars (in violet). To prioritize milestones and key activities in large datasets, the visual excludes Level of Effort and WBS Summary activities."
+                    "value": " bars (in slate grey). To prioritize milestones and key activities in large datasets, the visual excludes Level of Effort and WBS Summary activities."
                   }
                 ]
               }
@@ -66,6 +66,45 @@
     },
     "visualContainerObjects": {
       "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "border": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "dropShadow": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "visualHeader": [
         {
           "properties": {
             "show": {

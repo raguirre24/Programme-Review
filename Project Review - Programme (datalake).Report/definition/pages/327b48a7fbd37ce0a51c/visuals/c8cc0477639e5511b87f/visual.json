@@ -24,7 +24,7 @@
                       "fontSize": "15pt",
                       "fontFamily": "Segoe UI",
                       "fontWeight": "normal",
-                      "color": "#252525"
+                      "color": "#252423"
                     }
                   }
                 ]
@@ -82,6 +82,19 @@
         }
       ],
       "border": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "dropShadow": [
         {
           "properties": {
             "show": {

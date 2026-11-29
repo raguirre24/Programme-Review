@@ -164,11 +164,21 @@ def build() -> dict[Path, dict | None]:
     if former_dir.exists():
         # On the merge, place it cleanly beneath the horizontal tab divider line.
         # Afterwards its position is the report author's, so a navigator moved in Desktop stays where it is.
-        navigator["position"].update({"x": 18, "y": 132, "width": 450, "height": 44})
+        navigator["position"].update({"x": 18, "y": 132, "width": 320, "height": 38})
     navigator["visual"]["objects"]["bookmarks"] = props(
         bookmarkGroup=string(VIEW_GROUP), allowDeselectionBookmark=expr("false"), selectedBookmark=string(HISTOGRAM_BOOKMARK))
+    navigator["visual"]["objects"]["layout"] = props(orientation=expr("2D"), cellPadding=expr("4L"))
+    navigator["visual"]["objects"]["text"] = [
+        {
+            "properties": {
+                "fontSize": expr("9.5D"),
+                "fontFamily": string("'Segoe UI Semibold', wf_segoe-ui_semibold, helvetica, arial, sans-serif"),
+            },
+            "selector": {"id": "default"},
+        }
+    ]
     vco = navigator["visual"]["visualContainerObjects"]
-    vco["title"][0]["properties"]["text"] = string("Resources view")
+    vco["title"] = props(show=expr("false"))
     vco["general"] = props(altText=string("Resources view: Histogram, Simulator or Compare"))
     outputs[Path("pages") / PAGE / "visuals" / NAVIGATOR / "visual.json"] = navigator
 

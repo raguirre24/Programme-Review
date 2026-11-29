@@ -62,8 +62,8 @@ table 'WBS Measures'
 	measure 'CWBS Interface Summary Title' =
 			IF (
 			    [CWBS Scope Ready],
-			    "WBS Interface Summary · select a chapter pair to filter handoff links",
-			    "WBS Interface Summary · select one project to inspect WBS interfaces"
+			    "WBS INTERFACE SUMMARY · SELECT A CHAPTER PAIR TO FILTER HANDOFF LINKS",
+			    "WBS INTERFACE SUMMARY · SELECT ONE PROJECT TO INSPECT WBS INTERFACES"
 			)
 		formatString: @
 		displayFolder: Cross-WBS Analysis
@@ -73,8 +73,8 @@ table 'WBS Measures'
 	measure 'CWBS Matrix Title' =
 			IF (
 			    [CWBS Scope Ready],
-			    "Links Between WBS Chapters · Row: Predecessor WBS → Column: Successor WBS",
-			    "Links Between WBS Chapters · select one project to display matrix"
+			    "LINKS BETWEEN WBS CHAPTERS · ROW: PREDECESSOR WBS → COLUMN: SUCCESSOR WBS",
+			    "LINKS BETWEEN WBS CHAPTERS · SELECT ONE PROJECT TO DISPLAY MATRIX"
 			)
 		formatString: @
 		displayFolder: Cross-WBS Analysis
@@ -84,8 +84,8 @@ table 'WBS Measures'
 	measure 'CWBS Top Interfaces Title' =
 			IF (
 			    [CWBS Scope Ready],
-			    "Top 15 WBS Handoff Interfaces · Driving vs Non-Driving Links",
-			    "Top 15 WBS Handoff Interfaces · select one project to rank interfaces"
+			    "TOP 15 WBS HANDOFF INTERFACES · DRIVING VS NON-DRIVING LINKS",
+			    "TOP 15 WBS HANDOFF INTERFACES · SELECT ONE PROJECT TO RANK INTERFACES"
 			)
 		formatString: @
 		displayFolder: Cross-WBS Analysis
@@ -101,12 +101,12 @@ table 'WBS Measures'
 			    RETURN
 			        SWITCH (
 			            TRUE (),
-			            NOT ISBLANK ( SelectedDirection ), "Handoff Link Inspector · " & SelectedDirection,
-			            NOT ISBLANK ( SelectedPred ), "Handoff Link Inspector · From " & SelectedPred,
-			            NOT ISBLANK ( SelectedSucc ), "Handoff Link Inspector · Into " & SelectedSucc,
-			            "Handoff Link Inspector · Predecessor → Successor Relationships"
+			            NOT ISBLANK ( SelectedDirection ), UPPER ( "HANDOFF LINK INSPECTOR · " & SelectedDirection ),
+			            NOT ISBLANK ( SelectedPred ), UPPER ( "HANDOFF LINK INSPECTOR · FROM " & SelectedPred ),
+			            NOT ISBLANK ( SelectedSucc ), UPPER ( "HANDOFF LINK INSPECTOR · INTO " & SelectedSucc ),
+			            "HANDOFF LINK INSPECTOR · PREDECESSOR → SUCCESSOR RELATIONSHIPS"
 			        ),
-			    "Handoff Link Inspector · select one project to list handoff relationships"
+			    "HANDOFF LINK INSPECTOR · SELECT ONE PROJECT TO LIST HANDOFF RELATIONSHIPS"
 			)
 		formatString: @
 		displayFolder: Cross-WBS Analysis
@@ -281,7 +281,7 @@ table 'WBS Measures'
 		displayFolder: Cross-WBS Analysis
 		lineageTag: c1a00021-5b11-4c22-8d33-000000000021
 
-	/// WBS Matrix cell background: muted grey (#E7E6E6) on the same-WBS diagonal, light red (#FFC7CE) for critical driving handoffs, light amber (#FFEB9C) for driving or near-critical handoffs, and soft blue (#DDEBF7) for buffered cross-WBS links; subtotals remain uncoloured.
+	/// WBS Matrix cell background: muted neutral (#EDF0F4) on the same-WBS diagonal, soft crimson tint (#FCE8EA) for critical driving handoffs, soft amber tint (#FEF3C7) for driving or near-critical handoffs, and soft petrol teal tint (#E6F0F3) for buffered cross-WBS links; subtotals remain uncoloured.
 	measure 'CWBS Matrix Cell Colour' =
 			VAR CellVal = [CWBS Matrix Link Count]
 			VAR PredWbs = SELECTEDVALUE ( '06 XER_PREDECESSOR'[Predecessor_Level_2] )
@@ -296,7 +296,7 @@ table 'WBS Measures'
 			        InCell && NOT ISBLANK ( CellVal ),
 			        IF (
 			            PredWbs = SuccWbs,
-			            "#E7E6E6",
+			            "#EDF0F4",
 			            VAR CritDriving =
 			                CALCULATE (
 			                    COUNTROWS ( '06 XER_PREDECESSOR' ),
@@ -315,9 +315,9 @@ table 'WBS Measures'
 			            RETURN
 			                SWITCH (
 			                    TRUE (),
-			                    CritDriving > 0, "#FFC7CE",
-			                    DrivingOrNearCrit > 0, "#FFEB9C",
-			                    "#DDEBF7"
+			                    CritDriving > 0, "#FCE8EA",
+			                    DrivingOrNearCrit > 0, "#FEF3C7",
+			                    "#E6F0F3"
 			                )
 			        )
 			    )
@@ -332,10 +332,10 @@ table 'WBS Measures'
 			RETURN
 			    SWITCH (
 			        FillHex,
-			        "#E7E6E6", "#595959",
-			        "#FFC7CE", "#9C0006",
-			        "#FFEB9C", "#9C5700",
-			        "#DDEBF7", "#1F4E78"
+			        "#EDF0F4", "#475569",
+			        "#FCE8EA", "#991B1B",
+			        "#FEF3C7", "#92400E",
+			        "#E6F0F3", "#1F4E5F"
 			    )
 		formatString: @
 		isHidden
@@ -514,8 +514,8 @@ table 'WBS Measures'
 			        NOT ISBLANK ( TfVal ),
 			        SWITCH (
 			            TRUE (),
-			            TfVal <= 0, "#FFC7CE",
-			            TfVal <= 10, "#FFEB9C"
+			            TfVal <= 0, "#FCE8EA",
+			            TfVal <= 10, "#FEF3C7"
 			        )
 			    )
 		formatString: @
@@ -529,8 +529,8 @@ table 'WBS Measures'
 			RETURN
 			    SWITCH (
 			        FillHex,
-			        "#FFC7CE", "#9C0006",
-			        "#FFEB9C", "#9C5700"
+			        "#FCE8EA", "#991B1B",
+			        "#FEF3C7", "#92400E"
 			    )
 		formatString: @
 		isHidden

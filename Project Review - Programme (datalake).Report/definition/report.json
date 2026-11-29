@@ -1,5 +1,5 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.3.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.4.0/schema.json",
   "themeCollection": {
     "baseTheme": {
       "name": "CY23SU08",
@@ -11,9 +11,9 @@
       "type": "SharedResources"
     },
     "customTheme": {
-      "name": "Contract_Theme32403823944141485.json",
+      "name": "ACCIONA_DCS_-_Development30733773454923774.json",
       "reportVersionAtImport": {
-        "visual": "2.11.0",
+        "visual": "2.15.0",
         "report": "3.4.0",
         "page": "2.3.1"
       },
@@ -124,9 +124,14 @@
       "type": "RegisteredResources",
       "items": [
         {
-          "name": "Contract_Theme32403823944141485.json",
-          "path": "Contract_Theme32403823944141485.json",
+          "name": "ACCIONA_DCS_-_Development30733773454923774.json",
+          "path": "ACCIONA_DCS_-_Development30733773454923774.json",
           "type": "CustomTheme"
+        },
+        {
+          "name": "ACCIONA_Logo.png",
+          "path": "ACCIONA_Logo.png",
+          "type": "Image"
         }
       ]
     },
@@ -138,17 +143,6 @@
           "name": "CY23SU08",
           "path": "BaseThemes/CY23SU08.json",
           "type": "BaseTheme"
-        }
-      ]
-    },
-    {
-      "name": "timelineOfEvents1E8747A536B74AB586FADD94AE72B347",
-      "type": "CustomVisual",
-      "items": [
-        {
-          "name": "timelineOfEvents1E8747A536B74AB586FADD94AE72B347.pbiviz.json",
-          "path": "timelineOfEvents1E8747A536B74AB586FADD94AE72B347.pbiviz.json",
-          "type": "CustomVisualMetadata"
         }
       ]
     },
@@ -193,5 +187,6 @@
     "isFilterSelectionsButtonEnabled": false,
     "isFieldWellButtonEnabled": false,
     "isApplyAllButtonEnabled": false
-  }
+  },
+  "linguisticSchemaSyncVersion": 2
 }

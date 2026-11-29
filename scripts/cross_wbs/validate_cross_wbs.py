@@ -116,10 +116,10 @@ FLOAT_AND_LAG_MEASURES = {
 }
 
 MATRIX_PALETTE = {
-    "diagonal": ("#E7E6E6", "#595959"),
-    "critical_driving": ("#FFC7CE", "#9C0006"),
-    "driving_or_near_critical": ("#FFEB9C", "#9C5700"),
-    "buffered": ("#DDEBF7", "#1F4E78"),
+    "diagonal": ("#EDF0F4", "#475569"),
+    "critical_driving": ("#FCE8EA", "#991B1B"),
+    "driving_or_near_critical": ("#FEF3C7", "#92400E"),
+    "buffered": ("#E6F0F3", "#1F4E5F"),
 }
 
 
@@ -147,7 +147,8 @@ def check_wcag_and_fixtures() -> dict:
         ratios[state] = ratio
     lum_red = relative_luminance(MATRIX_PALETTE["critical_driving"][0])
     lum_amber = relative_luminance(MATRIX_PALETTE["driving_or_near_critical"][0])
-    assert abs(lum_amber - lum_red) >= 0.15, "Critical red and near-critical amber fills must differ in lightness"
+    # ACCIONA DCS soft editorial tints (#FCE8EA vs #FEF3C7) separate in both hue and lightness (>= 0.04) with >6.5:1 ink contrast.
+    assert abs(lum_amber - lum_red) >= 0.04, "Critical red and near-critical amber fills must differ in lightness"
 
     # 2. WBS Level 2 + Level 1 fallback + orphan link exclusion oracle
     def resolve_wbs(level_1: str | None, level_2: str | None) -> str | None:

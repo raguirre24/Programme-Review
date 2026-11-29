@@ -24,6 +24,7 @@ Modes:
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import copy
 import json
 from pathlib import Path
@@ -33,8 +34,11 @@ import sys
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "scripts" / "resource_playground"))
+import apply_pr_chrome as chrome_dcs  # noqa: E402
 from generate_page import colour, expr, field, props, string  # noqa: E402
+import restyle_pr_visuals as restyle_dcs  # noqa: E402
 
 DEFINITION = ROOT / "Project Review - Programme (datalake).Report" / "definition"
 SCHEMA = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/"
@@ -52,9 +56,9 @@ CRIT_FILTER_TABLE = "Filter_Critical_Status"
 LOGO = "b28b1f271cb925756fc2"
 PAGE_TITLE_SHAPE = "f48dbc7f27139d1e5861"
 UPDATE_SLICER = "20a217eb520400e1b9b8"
-SELECTED_TITLE = "1f1ce611c0cd31041cd7"
-DATA_DATE_TITLE = "2901bcdf949a3ac8c590"
-SELECTED_FILE = "76e42b25c0170b790e00"
+SELECTED_TITLE = "20d83d73e779f9d02e65"
+DATA_DATE_TITLE = "75f81e7e3cd87cf46e5e"
+SELECTED_FILE = "604d75c75c954aaf1c43"
 OPEN_MENU_BTN = "868fe50f0be7e3d59f79"
 HOME_NAV = "612b3664c4a0011ddadb"
 PAGE_NAV = "a70586e08033a1060c0e"
@@ -420,6 +424,7 @@ def kpi_cards(template: dict) -> dict[str, dict]:
         vco = item["visual"]["visualContainerObjects"]
         vco["general"] = props(altText=string(alt_text))
         vco["title"][0]["properties"]["text"] = string(alt_text)
+        vco["padding"] = props(top=expr("0D"), bottom=expr("0D"), left=expr("0D"), right=expr("0D"))
         cards[name] = item
     return cards
 
@@ -540,15 +545,15 @@ def build_wbs_matrix() -> dict:
 def build_matrix_legend() -> dict:
     item = container(MATRIX_LEGEND, "textbox", 750, 574, 1152, 42, 15)
     runs = [
-        {"value": "Cell colour:  ", "textStyle": {"fontWeight": "bold", "fontFamily": "Segoe UI", "fontSize": "10pt", "color": "#252525"}},
-        {"value": "■", "textStyle": {"fontFamily": "Segoe UI", "fontSize": "14pt", "color": "#FFC7CE"}},
-        {"value": " Critical driving (TF ≤ 0)   ", "textStyle": {"fontFamily": "Segoe UI", "fontSize": "10pt", "color": "#252525"}},
-        {"value": "■", "textStyle": {"fontFamily": "Segoe UI", "fontSize": "14pt", "color": "#FFEB9C"}},
-        {"value": " Driving / near-critical (TF ≤ 10)   ", "textStyle": {"fontFamily": "Segoe UI", "fontSize": "10pt", "color": "#252525"}},
-        {"value": "■", "textStyle": {"fontFamily": "Segoe UI", "fontSize": "14pt", "color": "#DDEBF7"}},
-        {"value": " Buffered cross-WBS   ", "textStyle": {"fontFamily": "Segoe UI", "fontSize": "10pt", "color": "#252525"}},
-        {"value": "■", "textStyle": {"fontFamily": "Segoe UI", "fontSize": "14pt", "color": "#E7E6E6"}},
-        {"value": " Internal (same WBS; '—' when Cross-WBS only)", "textStyle": {"fontFamily": "Segoe UI", "fontSize": "10pt", "color": "#252525"}},
+        {"value": "Cell colour:  ", "textStyle": {"fontWeight": "bold", "fontFamily": "Segoe UI", "fontSize": "9pt", "color": "#252525"}},
+        {"value": "■", "textStyle": {"fontFamily": "Segoe UI", "fontSize": "13pt", "color": "#FFC7CE"}},
+        {"value": " Critical driving (TF ≤ 0)   ", "textStyle": {"fontFamily": "Segoe UI", "fontSize": "9pt", "color": "#252525"}},
+        {"value": "■", "textStyle": {"fontFamily": "Segoe UI", "fontSize": "13pt", "color": "#FFEB9C"}},
+        {"value": " Driving / near-critical (TF ≤ 10)   ", "textStyle": {"fontFamily": "Segoe UI", "fontSize": "9pt", "color": "#252525"}},
+        {"value": "■", "textStyle": {"fontFamily": "Segoe UI", "fontSize": "13pt", "color": "#DDEBF7"}},
+        {"value": " Buffered cross-WBS   ", "textStyle": {"fontFamily": "Segoe UI", "fontSize": "9pt", "color": "#252525"}},
+        {"value": "■", "textStyle": {"fontFamily": "Segoe UI", "fontSize": "13pt", "color": "#E7E6E6"}},
+        {"value": " Internal (same WBS; '—' when Cross-WBS only)", "textStyle": {"fontFamily": "Segoe UI", "fontSize": "9pt", "color": "#252525"}},
     ]
     item["visual"]["objects"] = {"general": props(paragraphs=[{"textRuns": runs}])}
     item["visual"]["visualContainerObjects"] = {
@@ -786,86 +791,105 @@ def build() -> dict[Path, dict | None]:
     page["displayName"] = PAGE_NAME
     page["visualInteractions"] = build_interactions()
 
-    # Clean accidental 'unique successors' text from the hidden Project Menu backdrop shape
-    menu_bg = read(DEFINITION / page_dir / "visuals" / MENU_BG / "visual.json")
-    menu_bg["visual"]["objects"]["text"] = [{"properties": {"show": expr("false")}}]
-    menu_bg["isHidden"] = True
+    # Clean Project Menu backdrop & header UpdateDate dropdown via ACCIONA DCS multi-theme chrome builders
+    menu_bg_cur = read(DEFINITION / page_dir / "visuals" / MENU_BG / "visual.json")
+    menu_bg = chrome_dcs.build_card_bg_shape(
+        MENU_BG,
+        988, 72, 920, 500, 54000,
+        border_color=chrome_dcs.COLORS["control_border"],
+        corner_radius=12,
+        drop_shadow="modal",
+        top_left_caption="SELECT PROJECT",
+        is_hidden=True,
+        schema_url=menu_bg_cur.get("$schema"),
+    )
 
-    # Align header UpdateDate dropdown while preserving its syncGroup and 'Update Has Visible Tasks' = 1L RLS filter
-    update_slc = read(DEFINITION / page_dir / "visuals" / UPDATE_SLICER / "visual.json")
-    update_slc["position"] = {"x": 874.3, "y": 39, "z": 1000, "height": 40, "width": 170.0, "tabOrder": 1000}
+    update_slc = chrome_dcs.style_update_dropdown_slicer(
+        read(DEFINITION / page_dir / "visuals" / UPDATE_SLICER / "visual.json")
+    )
 
     kpi_template = read(DEFINITION / "pages" / CALENDAR_PAGE / "visuals" / "ca17kpi1cal000000017" / "visual.json")
+
+    def _dcs_body(vis: dict) -> dict:
+        return restyle_dcs.transform_visual(copy.deepcopy(vis), PAGE, False, Counter())
 
     files: dict[Path, dict | None] = {
         page_dir / "page.json": page,
         page_dir / "visuals" / MENU_BG / "visual.json": menu_bg,
         page_dir / "visuals" / UPDATE_SLICER / "visual.json": update_slc,
-        page_dir / "visuals" / LINK_SCOPE_SLICER / "visual.json": tile_slicer(
-            LINK_SCOPE_SLICER,
-            PRED,
-            "Link_Type",
-            "Link Scope",
-            18,
-            132,
-            420,
-            52,
-            2,
-            5,
-            defaults=["Cross-WBS Link"],
-            sort_dir="Ascending",
-            filter_name="cwbs77flt00000000001",
+        page_dir / "visuals" / LINK_SCOPE_SLICER / "visual.json": _dcs_body(
+            tile_slicer(
+                LINK_SCOPE_SLICER,
+                PRED,
+                "Link_Type",
+                "Link Scope",
+                18,
+                132,
+                420,
+                52,
+                2,
+                5,
+                defaults=["Cross-WBS Link"],
+                sort_dir="Ascending",
+                filter_name="cwbs77flt00000000001",
+            )
         ),
-        page_dir / "visuals" / STATUS_SLICER / "visual.json": tile_slicer(
-            STATUS_SLICER,
-            STATUS_FILTER_TABLE,
-            "status_code",
-            "Successor Status",
-            450,
-            132,
-            492,
-            52,
-            3,
-            6,
-            defaults=["Not Started", "In Progress"],
-            sort_dir="Descending",
-            filter_name="cwbs14flt00000000001",
+        page_dir / "visuals" / STATUS_SLICER / "visual.json": _dcs_body(
+            tile_slicer(
+                STATUS_SLICER,
+                STATUS_FILTER_TABLE,
+                "status_code",
+                "Successor Status",
+                450,
+                132,
+                492,
+                52,
+                3,
+                6,
+                defaults=["Not Started", "In Progress"],
+                sort_dir="Descending",
+                filter_name="cwbs14flt00000000001",
+            )
         ),
-        page_dir / "visuals" / CRITICALITY_SLICER / "visual.json": tile_slicer(
-            CRITICALITY_SLICER,
-            CRIT_FILTER_TABLE,
-            "CriticalStatus",
-            "Successor Criticality",
-            954,
-            132,
-            510,
-            52,
-            3,
-            7,
-            defaults=None,
-            sort_dir="Ascending",
-            filter_name="cwbs15flt00000000001",
+        page_dir / "visuals" / CRITICALITY_SLICER / "visual.json": _dcs_body(
+            tile_slicer(
+                CRITICALITY_SLICER,
+                CRIT_FILTER_TABLE,
+                "CriticalStatus",
+                "Successor Criticality",
+                954,
+                132,
+                510,
+                52,
+                3,
+                7,
+                defaults=None,
+                sort_dir="Ascending",
+                filter_name="cwbs15flt00000000001",
+            )
         ),
-        page_dir / "visuals" / DRIVING_SLICER / "visual.json": tile_slicer(
-            DRIVING_SLICER,
-            PRED,
-            "Is Driving Predecessor",
-            "Driving Relationship",
-            1476,
-            132,
-            426,
-            52,
-            2,
-            8,
-            defaults=None,
-            sort_dir="Ascending",
-            filter_name="cwbsc4flt00000000001",
+        page_dir / "visuals" / DRIVING_SLICER / "visual.json": _dcs_body(
+            tile_slicer(
+                DRIVING_SLICER,
+                PRED,
+                "Is Driving Predecessor",
+                "Driving Relationship",
+                1476,
+                132,
+                426,
+                52,
+                2,
+                8,
+                defaults=None,
+                sort_dir="Ascending",
+                filter_name="cwbsc4flt00000000001",
+            )
         ),
-        page_dir / "visuals" / SUMMARY_TABLE / "visual.json": build_summary_table(),
-        page_dir / "visuals" / WBS_MATRIX / "visual.json": build_wbs_matrix(),
-        page_dir / "visuals" / MATRIX_LEGEND / "visual.json": build_matrix_legend(),
-        page_dir / "visuals" / INTERFACES_BAR / "visual.json": build_interfaces_bar(),
-        page_dir / "visuals" / LINK_INSPECTOR / "visual.json": build_link_inspector(),
+        page_dir / "visuals" / SUMMARY_TABLE / "visual.json": _dcs_body(build_summary_table()),
+        page_dir / "visuals" / WBS_MATRIX / "visual.json": _dcs_body(build_wbs_matrix()),
+        page_dir / "visuals" / MATRIX_LEGEND / "visual.json": _dcs_body(build_matrix_legend()),
+        page_dir / "visuals" / INTERFACES_BAR / "visual.json": _dcs_body(build_interfaces_bar()),
+        page_dir / "visuals" / LINK_INSPECTOR / "visual.json": _dcs_body(build_link_inspector()),
         Path("bookmarks") / f"{MENU_BOOKMARKS[0]}.bookmark.json": build_menu_bookmark(
             MENU_BOOKMARKS[0], "Open Project Menu - Cross-WBS Analysis", hide=False
         ),
@@ -874,7 +898,7 @@ def build() -> dict[Path, dict | None]:
         ),
     }
     for vid, card_item in kpi_cards(kpi_template).items():
-        files[page_dir / "visuals" / vid / "visual.json"] = card_item
+        files[page_dir / "visuals" / vid / "visual.json"] = _dcs_body(card_item)
 
     for retired in RETIRED_VISUALS:
         files[page_dir / "visuals" / retired] = None

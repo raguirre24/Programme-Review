@@ -23,72 +23,72 @@
                     "textStyle": {
                       "fontWeight": "bold",
                       "fontFamily": "Segoe UI",
-                      "fontSize": "10pt",
-                      "color": "#252525"
+                      "fontSize": "9pt",
+                      "color": "#252423"
                     }
                   },
                   {
                     "value": "■",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "14pt",
-                      "color": "#FFC7CE"
+                      "fontSize": "13pt",
+                      "color": "#FCE8EA"
                     }
                   },
                   {
                     "value": " Critical driving (TF ≤ 0)   ",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "10pt",
-                      "color": "#252525"
+                      "fontSize": "9pt",
+                      "color": "#252423"
                     }
                   },
                   {
                     "value": "■",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "14pt",
-                      "color": "#FFEB9C"
+                      "fontSize": "13pt",
+                      "color": "#FEF3C7"
                     }
                   },
                   {
                     "value": " Driving / near-critical (TF ≤ 10)   ",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "10pt",
-                      "color": "#252525"
+                      "fontSize": "9pt",
+                      "color": "#252423"
                     }
                   },
                   {
                     "value": "■",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "14pt",
-                      "color": "#DDEBF7"
+                      "fontSize": "13pt",
+                      "color": "#E6F0F3"
                     }
                   },
                   {
                     "value": " Buffered cross-WBS   ",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "10pt",
-                      "color": "#252525"
+                      "fontSize": "9pt",
+                      "color": "#252423"
                     }
                   },
                   {
                     "value": "■",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "14pt",
-                      "color": "#E7E6E6"
+                      "fontSize": "13pt",
+                      "color": "#EDF0F4"
                     }
                   },
                   {
                     "value": " Internal (same WBS; '—' when Cross-WBS only)",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "10pt",
-                      "color": "#252525"
+                      "fontSize": "9pt",
+                      "color": "#252423"
                     }
                   }
                 ]
@@ -114,7 +114,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FFFFFF'"
+                      "Value": "'#F8FAFC'"
                     }
                   }
                 }
@@ -170,9 +170,8 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "ThemeDataColor": {
-                      "ColorId": 1,
-                      "Percent": 0.6
+                    "Literal": {
+                      "Value": "'#CBD5E1'"
                     }
                   }
                 }
@@ -181,7 +180,74 @@
             "radius": {
               "expr": {
                 "Literal": {
+                  "Value": "6D"
+                }
+              }
+            },
+            "width": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "dropShadow": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "padding": [
+        {
+          "properties": {
+            "top": {
+              "expr": {
+                "Literal": {
                   "Value": "4D"
+                }
+              }
+            },
+            "bottom": {
+              "expr": {
+                "Literal": {
+                  "Value": "4D"
+                }
+              }
+            },
+            "left": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            },
+            "right": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }

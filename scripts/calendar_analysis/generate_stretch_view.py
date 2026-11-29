@@ -18,6 +18,7 @@ outside the report, --apply writes them into the report (close Power BI Desktop 
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import copy
 import json
 from pathlib import Path
@@ -26,8 +27,10 @@ import sys
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "scripts" / "resource_playground"))
 from generate_page import colour, expr, field, props, string  # noqa: E402
+import restyle_pr_visuals as restyle_dcs  # noqa: E402
 
 DEFINITION = ROOT / "Project Review - Programme (datalake).Report" / "definition"
 SCHEMA = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/"
@@ -191,6 +194,8 @@ def kpi_cards(template: dict) -> dict[str, dict]:
         vco = item["visual"]["visualContainerObjects"]
         vco["general"] = props(altText=string(alt_text))
         vco["title"][0]["properties"]["text"] = string(alt_text)
+        if len(measures) >= 2:
+            vco["padding"] = props(top=expr("0D"), bottom=expr("0D"), left=expr("0D"), right=expr("0D"))
         cards[name] = item
     return cards
 
@@ -346,12 +351,12 @@ def cliff_chart() -> dict:
 
 def view_navigator() -> dict:
     """Header buttons 'Calendars' | 'Delay' (bookmark group VIEW_GROUP), placed cleanly in the sub-header control bar."""
-    item = container(NAVIGATOR, "bookmarkNavigator", 18, 132, 320, 52, 24)
+    item = container(NAVIGATOR, "bookmarkNavigator", 18, 135, 240, 44, 24)
     item["visual"]["objects"] = {
         "bookmarks": props(bookmarkGroup=string(VIEW_GROUP), allowDeselectionBookmark=expr("false"),
                            selectedBookmark=string(CALENDARS_BOOKMARK)),
         "fill": [{"properties": {"fillColor": colour(9)}, "selector": {"id": "selected"}}],
-        "layout": props(cellPadding=expr("2L")),
+        "layout": props(orientation=expr("2D"), cellPadding=expr("4L")),
         "text": [{"properties": {"bold": expr("true")}, "selector": {"id": "default"}}],
     }
     vco = item["visual"]["visualContainerObjects"]
@@ -424,7 +429,8 @@ def build() -> dict[Path, dict | None]:
             restored.pop("isHidden", None)
             outputs[Path("pages") / PAGE / "visuals" / name / "visual.json"] = restored
     for item in [*delay.values(), navigator]:
-        outputs[Path("pages") / PAGE / "visuals" / item["name"] / "visual.json"] = item
+        styled = restyle_dcs.transform_visual(copy.deepcopy(item), PAGE, False, Counter())
+        outputs[Path("pages") / PAGE / "visuals" / styled["name"] / "visual.json"] = styled
     page = read(page_dir / "page.json")
     page["visualInteractions"] = interactions(page, set(existing) | set(delay) | {NAVIGATOR})
     outputs[Path("pages") / PAGE / "page.json"] = page

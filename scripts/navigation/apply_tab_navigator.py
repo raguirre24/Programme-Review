@@ -1,25 +1,23 @@
-"""Apply and verify the horizontal rounded-top tab pageNavigator and #D12330 divider line across all 10 operational pages.
+"""Apply and verify the horizontal rounded-top tab pageNavigator and 4px theme-accent rule across all 10 operational pages.
 
-Modelled on W2TH - Finance's pageNavigator ('tabRoundTopCorners', 10 px radius, #EDF0F4 / #E2E8F0 / #D12330)
-and full-width 3 px #D12330 line overlapping the bottom 4 px of the tab strip.
-
-Each operational page keeps its exact existing visual IDs (zero net visual-count change):
-  - PAGE_NAV becomes the horizontal pageNavigator (x=18, y=88, width=1884, height=34, z=20000).
-  - HOME_NAV becomes the full-width accent line shape (x=0, y=118, width=1920, height=8, z=21000).
-  - Banner UpdateDate slicers tuck cleanly inside y=0..81 (y=39, height=40) so nothing overlaps y=88..126.
-  - Select Project button (x=1782, y=20, width=126, height=41), metadata shapes (x=1260, width=512), and the
-    4 hidden Project Menu overlay visuals (x=988..1908, z >= 55000) align inside the right-hand banner.
-  - HOME_NAV bookmark entries on Summary and Sched. Metrics update visualType from 'pageNavigator' to 'shape'.
+Driven by the 3-mode ACCIONA DCS theme system (Contract / Target / Development):
+  - PAGE_NAV is the horizontal 11-tab pageNavigator (x=18, y=76, width=1884, height=34, z=26000) with explicit
+    orientation=2D, cellPadding=3L, fontSize=9.5D, and NO per-visual fill/outline/fontColor overrides so 1-click
+    theme switching atomically swaps active tab fill AND contrasting label ink across all 3 modes.
+  - HOME_NAV is the full-width 4px ThemeDataColor(ColorId=2) rule (x=0, y=110, width=1920, height=4, z=27000).
+  - Banner UpdateDate slicers (x=550, y=14, width=182, height=40), 3-line metadata shapes (x=744, y=6/25/44,
+    width=790, height=19), Select Project button (x=1544, y=16, width=152, height=36), and the 4 hidden Project Menu
+    overlay visuals (x=988..1908, y=72..572, z=54000..57000) align cleanly with zero overlap.
+  - HOME_NAV bookmark entries on Summary and Sched. Metrics keep visualType='shape'.
 
 Modes:
-  --check   Verify navigation styling, bounds, zero y=81..128 overlap, and bookmark visualTypes (exit 1 on drift).
-  --apply   Write the navigation chrome, header adjustments, and bookmark visualType updates to the report.
+  --check   Verify navigation styling, bounds, zero y=70..120 overlap, and bookmark visualTypes (exit 1 on drift).
+  --apply   Write the navigation chrome, header positions, and bookmark visualType updates to the report.
 """
 
 from __future__ import annotations
 
 import argparse
-import copy
 import json
 from pathlib import Path
 import sys
@@ -30,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DEFINITION = ROOT / "Project Review - Programme (datalake).Report" / "definition"
 SCHEMA = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/"
 
-ACCENT_RED = "#D12330"
+FONT_SEMIBOLD = "'''Segoe UI Semibold'', wf_segoe-ui_semibold, helvetica, arial, sans-serif'"
 
 EXPECTED_DISPLAY_NAMES = {
     "60269a73141469b06603": "Completion Progress",
@@ -54,9 +52,9 @@ OPERATIONAL_PAGES: list[dict] = [
         "name": "Programme",
         "page_nav": "849d94e92cb76b0402ae",
         "home_nav": "8378d1671a136231aa76",
-        "update_slicer": None,
+        "update_slicer": "94c3d990b39a785535ce",
         "select_btn": "4f78d5e267656a0ac8ca",
-        "metadata_shapes": ["ee923a53f52cfd89a4ac", "9c07c8641100954388dd", "03f461a9ad0401389b10"],
+        "metadata_shapes": ["d470ac6c263d3751e4ef", "4588a8cef0d959c7b59b", "2dca3b68c7b62066c4e4"],
         "menu": ("93830d99485684facd9e", "e0f72f806623530a071e", "ef4cb267530e2d6ab185", "8ba2c330dc3cf686c85c"),
     },
     {
@@ -66,7 +64,7 @@ OPERATIONAL_PAGES: list[dict] = [
         "home_nav": "97f39455dd60046e8bd2",
         "update_slicer": "1385101dc026933eed63",
         "select_btn": "90ce65d26722436d05c0",
-        "metadata_shapes": ["d9fa0348557498acaf22", "4d054e420dd73f763592", "72f70eb506aa3c80e92d"],
+        "metadata_shapes": ["0c1c8ad8b15a28427514", "4e574447dc273bffbbed", "94ff5a50b39092f6beb3"],
         "menu": ("0ccb95af1982b18b4e88", "cf60987be92fd9c7a222", "598c8b38c59c411ffead", "b95be6f48a5ff7f9024b"),
     },
     {
@@ -76,7 +74,7 @@ OPERATIONAL_PAGES: list[dict] = [
         "home_nav": "8b050eb7306cbe1c563c",
         "update_slicer": "49e78e73ffa150d909c0",
         "select_btn": "9157df83a554288c317e",
-        "metadata_shapes": ["0be7eab8a1160d69c5af", "c23b4a3337c6619967c4"],
+        "metadata_shapes": ["c12093dc5f36017cf572", "2be516777a22b5d7445a", "e3e9d7887b1a73382ee9"],
         "menu": ("911ce61bd36b9e766de8", "4be5a607758f7dd44a48", "779fbcd804ee942584c0", "b5f57fbb4bb3b6465687"),
     },
     {
@@ -86,7 +84,7 @@ OPERATIONAL_PAGES: list[dict] = [
         "home_nav": "414d44089a4b3905ed88",
         "update_slicer": "bb5ebc004c5b96514bc1",
         "select_btn": "c6d6faf7e69cc744a28a",
-        "metadata_shapes": ["9d38f2774e606f403b6b", "11bc1dd9747229ca84d4", "59f619602341db72bd77"],
+        "metadata_shapes": ["f6b9c34f997e212663f3", "76788d6422f55abff853", "c1d3063a979cd9f396a2"],
         "menu": ("d4cfbbae03a346fd26c8", "f44524754c3dbf4319a3", "6a6c3b8d4eeecc0a83a3", "4012a7016af92e987485"),
     },
     {
@@ -96,7 +94,7 @@ OPERATIONAL_PAGES: list[dict] = [
         "home_nav": "f65942cc79122e1d5341",
         "update_slicer": "ad7400649f94db2c6276",
         "select_btn": "42028c831190ced43922",
-        "metadata_shapes": ["8176899626f3b56a69c1", "03fe0bf469cf674fcd83", "a12fa8f42142c61203d5"],
+        "metadata_shapes": ["5458accb56d4d8d5021f", "ed8a0f227cae4407aed0", "66bd8c645138cbe3dbf6"],
         "menu": ("f07b62160a6bcaded91e", "bf2c5a9d2aaf3cf456d7", "d80c22aa4fc16a4ee9d2", "fa323b6b39cecca295b5"),
     },
     {
@@ -106,7 +104,7 @@ OPERATIONAL_PAGES: list[dict] = [
         "home_nav": "ca08navhome000000008",
         "update_slicer": "ca03update0000000003",
         "select_btn": "ca07openbtn000000007",
-        "metadata_shapes": ["ca04selttl0000000004", "ca05ddttl00000000005", "ca06selfil0000000006"],
+        "metadata_shapes": ["1a514c1b56a515141c10", "8310e856593ebc1716b0", "00e0e56332dfd481ff0f"],
         "menu": ("ca10menubg0000000010", "ca11state00000000011", "ca12proj000000000012", "ca13closebt000000013"),
     },
     {
@@ -116,7 +114,7 @@ OPERATIONAL_PAGES: list[dict] = [
         "home_nav": "612b3664c4a0011ddadb",
         "update_slicer": "20a217eb520400e1b9b8",
         "select_btn": "868fe50f0be7e3d59f79",
-        "metadata_shapes": ["1f1ce611c0cd31041cd7", "2901bcdf949a3ac8c590", "76e42b25c0170b790e00"],
+        "metadata_shapes": ["20d83d73e779f9d02e65", "75f81e7e3cd87cf46e5e", "604d75c75c954aaf1c43"],
         "menu": ("f7d730a81623609efa7f", "b5b9e58ac61e23e6960f", "a080ddcc97529e047055", "0b8551c19458f13c9d1f"),
     },
     {
@@ -126,7 +124,7 @@ OPERATIONAL_PAGES: list[dict] = [
         "home_nav": "e4ac7038c18417cc04e2",
         "update_slicer": "92f6f22e7132b588160e",
         "select_btn": "27a3320fc07793cec13a",
-        "metadata_shapes": [],
+        "metadata_shapes": ["8191c0e60c06e7e06e3d", "933e871248e87806e601", "c3c986a1170d260ef9a8"],
         "menu": ("9003403baa60d58e5d3b", "d778f258649d6153fd4c", "39bf0f694c30cb5529b0", "e417356479b02aac4464"),
     },
     {
@@ -136,15 +134,14 @@ OPERATIONAL_PAGES: list[dict] = [
         "home_nav": "aa8dc15c7c240e9067a0",
         "update_slicer": "c22b2438bbd9d00fd0e1",
         "select_btn": "e45bc3c225dae6d2d3a9",
-        "metadata_shapes": ["bdfab5e73bd079886347", "abf5ecc046f1d270f610", "5bde46f89a3445e4b278"],
+        "metadata_shapes": ["f1a3fe970c43cc550a91", "dd509fb7f9c60ca73955", "b7475581382e73ebba98"],
         "menu": ("eaf7e2cc480bee8a5d49", "519501f73536aa481135", "fba8bc780d88aab07dd2", "0ba2331cc30004d87ab1"),
     },
 ]
 
-# Bookmarks that reference HOME_NAV inside visualContainers (Summary & Sched. Metrics).
+# Bookmarks that reference HOME_NAV inside visualContainers (Summary Tracker Toggle & Sched. Metrics).
+# (Summary Open/Close Project Menu bookmarks are scoped strictly to the 4 menu visuals.)
 HOME_NAV_BOOKMARKS = [
-    ("7ba233f17b73db50f64d", "1351c9e89c045d35e160", "a80bca4d98e425e7069c", False),
-    ("ee89dfac45f8e8775b22", "1351c9e89c045d35e160", "a80bca4d98e425e7069c", False),
     ("b34c0f54772d7192cb76", "1351c9e89c045d35e160", "a80bca4d98e425e7069c", False),
     ("b84be06ab571056d3338", "1351c9e89c045d35e160", "a80bca4d98e425e7069c", False),
     ("1a93e9bf0e2fc3eaa8d3", "327b48a7fbd37ce0a51c", "e4ac7038c18417cc04e2", False),
@@ -153,6 +150,7 @@ HOME_NAV_BOOKMARKS = [
     ("cb5d862970d6a9512370", "327b48a7fbd37ce0a51c", "e4ac7038c18417cc04e2", False),
 ]
 
+METADATA_ROW_YS = (6, 25, 44)
 DESKTOP_MANAGED_KEYS = {"$schema", "z", "tabOrder"}
 
 
@@ -168,8 +166,8 @@ def lit(value: str) -> dict:
     return {"expr": {"Literal": {"Value": value}}}
 
 
-def solid(colour_hex: str) -> dict:
-    return {"solid": {"color": lit(f"'{colour_hex}'")}}
+def theme_accent() -> dict:
+    return {"solid": {"color": {"expr": {"ThemeDataColor": {"ColorId": 2, "Percent": 0}}}}}
 
 
 def hidden_container_objects() -> dict:
@@ -190,6 +188,7 @@ def hidden_container_objects() -> dict:
                 }
             }
         ],
+        "general": [{"properties": {"keepLayerOrder": lit("true")}}],
     }
 
 
@@ -199,16 +198,24 @@ def build_page_navigator(visual_id: str, schema_url: str | None = None) -> dict:
         "name": visual_id,
         "position": {
             "x": 18,
-            "y": 88,
-            "z": 20000,
+            "y": 76,
+            "z": 26000,
             "height": 34,
             "width": 1884,
-            "tabOrder": 20000,
+            "tabOrder": 26000,
         },
         "visual": {
             "visualType": "pageNavigator",
             "objects": {
                 "pages": [{"properties": {"showHiddenPages": lit("false")}}],
+                "layout": [
+                    {
+                        "properties": {
+                            "orientation": lit("2D"),
+                            "cellPadding": lit("3L"),
+                        }
+                    }
+                ],
                 "shape": [
                     {
                         "properties": {
@@ -218,34 +225,16 @@ def build_page_navigator(visual_id: str, schema_url: str | None = None) -> dict:
                         "selector": {"id": "default"},
                     }
                 ],
-                "fill": [
-                    {"properties": {"show": lit("true")}},
-                    {"properties": {"fillColor": solid("#EDF0F4")}, "selector": {"id": "default"}},
-                    {"properties": {"fillColor": solid("#E2E8F0")}, "selector": {"id": "hover"}},
-                    {"properties": {"fillColor": solid(ACCENT_RED)}, "selector": {"id": "selected"}},
-                ],
-                "outline": [
-                    {"properties": {"show": lit("true")}},
-                    {"properties": {"lineColor": solid("#CBD5E1"), "weight": lit("1D")}, "selector": {"id": "default"}},
-                    {"properties": {"lineColor": solid("#94A3B8"), "weight": lit("1D")}, "selector": {"id": "hover"}},
-                    {"properties": {"lineColor": solid(ACCENT_RED), "weight": lit("2D")}, "selector": {"id": "selected"}},
-                ],
+                # Fill, outline, and text fontColor intentionally omitted so the 3-mode theme drives them.
                 "text": [
                     {
                         "properties": {
-                            "fontSize": lit("10D"),
-                            "fontColor": solid("#334155"),
-                            "fontFamily": lit("'''Segoe UI Semibold'', wf_segoe-ui_semibold, helvetica, arial, sans-serif'"),
+                            "fontSize": lit("9.5D"),
+                            "fontFamily": lit(FONT_SEMIBOLD),
                         },
                         "selector": {"id": "default"},
-                    },
-                    {"properties": {"fontColor": solid("#0F172A")}, "selector": {"id": "hover"}},
-                    {
-                        "properties": {"fontColor": solid("#FFFFFF"), "bold": lit("true")},
-                        "selector": {"id": "selected"},
-                    },
+                    }
                 ],
-                "layout": [{"properties": {"cellPadding": lit("3L")}}],
             },
             "visualContainerObjects": hidden_container_objects(),
             "drillFilterOtherVisuals": True,
@@ -259,27 +248,29 @@ def build_divider_line(visual_id: str, schema_url: str | None = None) -> dict:
         "name": visual_id,
         "position": {
             "x": 0,
-            "y": 118,
-            "z": 21000,
-            "height": 8,
+            "y": 110,
+            "z": 27000,
+            "height": 4,
             "width": 1920,
-            "tabOrder": 21000,
+            "tabOrder": 27000,
         },
         "visual": {
             "visualType": "shape",
             "objects": {
-                "shape": [{"properties": {"tileShape": lit("'line'")}}],
+                "shape": [{"properties": {"tileShape": lit("'rectangle'")}}],
                 "rotation": [{"properties": {"shapeAngle": lit("0L")}}],
                 "fill": [
-                    {"properties": {"fillColor": solid(ACCENT_RED)}, "selector": {"id": "default"}},
-                    {"properties": {"show": lit("false")}},
-                ],
-                "outline": [
+                    {"properties": {"show": lit("true")}},
                     {
-                        "properties": {"lineColor": solid(ACCENT_RED), "weight": lit("3D")},
+                        "properties": {
+                            "fillColor": theme_accent(),
+                            "transparency": lit("0D"),
+                        },
                         "selector": {"id": "default"},
-                    }
+                    },
                 ],
+                "outline": [{"properties": {"show": lit("false")}}],
+                "text": [{"properties": {"show": lit("false")}}],
             },
             "visualContainerObjects": hidden_container_objects(),
             "drillFilterOtherVisuals": True,
@@ -317,27 +308,26 @@ def expected_chrome_files(definition: Path) -> dict[Path, dict]:
         if cfg["update_slicer"]:
             upd_rel = pdir / "visuals" / cfg["update_slicer"] / "visual.json"
             upd = read(definition / upd_rel)
-            upd["position"]["y"] = 39
-            upd["position"]["height"] = 40
+            upd["position"].update({"x": 550, "y": 14, "width": 182, "height": 40})
             outputs[upd_rel] = upd
 
         btn_rel = pdir / "visuals" / cfg["select_btn"] / "visual.json"
         btn = read(definition / btn_rel)
-        btn["position"].update({"x": 1782, "y": 20, "width": 126, "height": 41})
+        btn["position"].update({"x": 1544, "y": 16, "width": 152, "height": 36})
         outputs[btn_rel] = btn
 
-        for m_id in cfg["metadata_shapes"]:
+        for idx, m_id in enumerate(cfg["metadata_shapes"]):
             m_rel = pdir / "visuals" / m_id / "visual.json"
             m = read(definition / m_rel)
-            m["position"].update({"x": 1260, "width": 512})
+            m["position"].update({"x": 744, "y": METADATA_ROW_YS[idx], "width": 790, "height": 19})
             outputs[m_rel] = m
 
         menu_bg, menu_state, menu_proj, menu_close = cfg["menu"]
         menu_specs = [
-            (menu_bg, 988, 0.3, 920, 500, 55000),
-            (menu_state, 1008, 50.3, 880, 60, 56000),
-            (menu_proj, 1008, 120.3, 880, 360, 57000),
-            (menu_close, 1808, 10.3, 80, 32, 58000),
+            (menu_bg, 988, 72, 920, 500, 54000),
+            (menu_state, 1008, 122, 880, 60, 55000),
+            (menu_proj, 1008, 192, 880, 360, 56000),
+            (menu_close, 1808, 82, 80, 32, 57000),
         ]
         for vid, x, y, w, h, z in menu_specs:
             m_rel = pdir / "visuals" / vid / "visual.json"
@@ -396,43 +386,57 @@ def run_check(definition: Path) -> None:
         nav_z = visuals[cfg["page_nav"]]["position"]["z"]
         line_z = visuals[cfg["home_nav"]]["position"]["z"]
         if not (line_z > nav_z):
-            errors.append(f"{pname}: divider line z ({line_z}) must be above pageNavigator z ({nav_z})")
+            errors.append(f"{pname}: divider rule z ({line_z}) must be above pageNavigator z ({nav_z})")
         for mvid in cfg["menu"]:
             mz = visuals[mvid]["position"]["z"]
             if not (mz > line_z):
-                errors.append(f"{pname}: project menu {mvid} z ({mz}) must be above divider line z ({line_z})")
+                errors.append(f"{pname}: project menu {mvid} z ({mz}) must be above divider rule z ({line_z})")
 
         menu_set = set(cfg["menu"])
         # Sched. Metrics Metric Guide full-screen backdrop also covers y=0..1080 when hidden
-        guide_overlay = {"5fbf6bb45a3959aca15a", "d6730e81cc2759769303", "c8cc0477639e5511b87f",
-                         "3417fca7eb12552c805f", "1493a602e8915d90b8c0", "6857152451b45c128976"}
+        guide_overlay = {
+            "5fbf6bb45a3959aca15a",
+            "d6730e81cc2759769303",
+            "c8cc0477639e5511b87f",
+            "3417fca7eb12552c805f",
+            "1493a602e8915d90b8c0",
+            "6857152451b45c128976",
+        }
         exempt_ids = {cfg["page_nav"], cfg["home_nav"]} | menu_set | guide_overlay
 
         for vid, x1, y1, x2, y2, v in resolve_visual_bounds(visuals):
             if x1 < -0.5 or y1 < -0.5 or x2 > page["width"] + 0.5 or y2 > page["height"] + 0.5:
-                errors.append(f"{pname}: {vid} exceeds {page['width']}x{page['height']} bounds ({x1:.1f}, {y1:.1f}, {x2:.1f}, {y2:.1f})")
+                errors.append(
+                    f"{pname}: {vid} exceeds {page['width']}x{page['height']} bounds "
+                    f"({x1:.1f}, {y1:.1f}, {x2:.1f}, {y2:.1f})"
+                )
             if vid in exempt_ids:
                 continue
             vt = v.get("visual", {}).get("visualType", "GROUP")
             if vt == "GROUP":
                 continue
-            # Top-banner visuals must stay above the y=88 tab strip; content visuals must start at or below y=130.
-            in_banner = y1 < 60 and y2 <= 82.5
-            below_line = y1 >= 130.0
+            # Top-banner visuals must stay above the y=76 tab strip; content visuals must start at or below y=120.
+            in_banner = y1 < 60 and y2 <= 70.0
+            below_line = y1 >= 120.0
             if not (in_banner or below_line):
-                errors.append(f"{pname}: {vid} ({vt}) overlaps navigation band y=81..130 (y={y1:.1f}..{y2:.1f})")
+                errors.append(f"{pname}: {vid} ({vt}) overlaps navigation band y=70..120 (y={y1:.1f}..{y2:.1f})")
 
     if errors:
         for err in errors:
             print(err, file=sys.stderr)
         sys.exit(1)
 
-    print(json.dumps({
-        "status": "PASS",
-        "operational_pages": len(OPERATIONAL_PAGES),
-        "bookmarks_updated": len(HOME_NAV_BOOKMARKS),
-        "navigation": "horizontal tabRoundTopCorners (10pt) + 3px #D12330 divider line",
-    }, indent=2))
+    print(
+        json.dumps(
+            {
+                "status": "PASS",
+                "operational_pages": len(OPERATIONAL_PAGES),
+                "bookmarks_updated": len(HOME_NAV_BOOKMARKS),
+                "navigation": "horizontal tabRoundTopCorners (orientation=2D, 9.5pt, theme-driven) + 4px ThemeDataColor(2) rule",
+            },
+            indent=2,
+        )
+    )
 
 
 def run_apply(definition: Path) -> None:

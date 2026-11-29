@@ -13,6 +13,7 @@ Idempotently updates:
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -134,7 +135,7 @@ ROUTES = [
         'key': 'restrictive_constraints',
         'page_name': 'Hard Constraints',
         'table_header': 'Hard constraints',
-        'table_width': 82,
+        'table_width': 108,
         'count_measure': 'SM Restrictive Primary Count',
         'link_expr': None,
         'header_measure': 'SM Drill Restrictive Constraints Header',
@@ -242,6 +243,11 @@ def page_id(route_key: str) -> str:
 
 def visual_id(route_key: str, role: str) -> str:
     return hid(f'visual/{route_key}/{role}')
+
+
+def chrome_rule_id(pid: str) -> str:
+    """Deterministic 4px ACCIONA DCS theme-accent rule ID matching scripts/apply_pr_chrome.py."""
+    return hashlib.sha256(f'{pid}:chrome:rule'.encode('utf-8')).hexdigest()[:20]
 
 
 def load_json(path: Path) -> dict:
@@ -1110,10 +1116,46 @@ def load_template_visuals() -> tuple[dict, dict[str, dict]]:
         return page_tpl, visuals_tpl
     if (first_new_dir / 'page.json').exists():
         page_tpl = load_json(first_new_dir / 'page.json')
-        visuals_tpl = {
-            role: load_json(first_new_dir / 'visuals' / visual_id(ROUTES[0]['key'], role) / 'visual.json')
-            for role in TEMPLATE_ROLES
-        }
+        first_pid = page_id(ROUTES[0]['key'])
+        rule_vid = chrome_rule_id(first_pid)
+        visuals_tpl: dict[str, dict] = {}
+        for vf in sorted((first_new_dir / 'visuals').glob('*/visual.json')):
+            vis = load_json(vf)
+            vid = vis['name']
+            vt = vis.get('visual', {}).get('visualType')
+            if vid == rule_vid:
+                visuals_tpl['chrome_rule'] = vis
+            elif vt == 'actionButton':
+                visuals_tpl['back_button'] = vis
+            elif vt == 'image':
+                visuals_tpl['logo'] = vis
+            elif vt and vt.startswith('P6WBSMatrix'):
+                visuals_tpl['matrix'] = vis
+            elif vt == 'advancedSlicerVisual':
+                sg = vis.get('visual', {}).get('syncGroup', {}).get('groupName')
+                if sg == 'State':
+                    visuals_tpl['state_slicer'] = vis
+                elif sg == 'Project':
+                    visuals_tpl['project_slicer'] = vis
+            elif vt == 'shape':
+                txt_entries = vis.get('visual', {}).get('objects', {}).get('text', [])
+                texpr = next((e['properties']['text']['expr'] for e in txt_entries if 'text' in e.get('properties', {})), {})
+                if 'Literal' in texpr:
+                    visuals_tpl['page_title'] = vis
+                elif 'Measure' in texpr:
+                    prop = texpr['Measure']['Property']
+                    if prop == 'SM Drill Context':
+                        visuals_tpl['context_title'] = vis
+                    elif prop == 'SM Drill Data Date':
+                        visuals_tpl['date_title'] = vis
+                    elif prop == 'SM Drill Source File':
+                        visuals_tpl['file_title'] = vis
+                    elif prop.endswith(' Header'):
+                        visuals_tpl['heading'] = vis
+        expected_roles = set(TEMPLATE_ROLES) | {'chrome_rule'}
+        missing_roles = sorted(expected_roles - set(visuals_tpl))
+        if missing_roles:
+            raise RuntimeError(f'Drill-through template {first_pid} missing roles: {missing_roles}')
         return page_tpl, visuals_tpl
     raise FileNotFoundError('Neither legacy nor generated drill-through template page exists.')
 
@@ -1182,7 +1224,7 @@ def build_drillthrough_pages() -> list[str]:
 
         for role, tpl in visuals_tpl.items():
             vis = copy.deepcopy(tpl)
-            vid = visual_id(rkey, role)
+            vid = chrome_rule_id(pid) if role == 'chrome_rule' else visual_id(rkey, role)
             vis['name'] = vid
             if 'filterConfig' in vis and 'filters' in vis['filterConfig']:
                 for fidx, vflt in enumerate(vis['filterConfig']['filters']):
@@ -1191,11 +1233,11 @@ def build_drillthrough_pages() -> list[str]:
             if role == 'page_title':
                 text_properties(vis)['text'] = literal("'" + route['page_name'].replace("'", "''") + "'")
             elif role == 'heading':
-                vis['position'].update(x=115, y=84, width=1785, height=46)
+                vis['position'].update(x=18, y=80, width=1884, height=40)
                 props = text_properties(vis)
                 props['text'] = {'expr': measure_ref(route['header_measure'])}
-                props['fontSize'] = literal('17D')
-                props['fontColor'] = {'solid': {'color': literal("'#252525'")}}
+                props['fontSize'] = literal('14D')
+                props['fontColor'] = {'solid': {'color': literal("'#252423'")}}
             elif role == 'context_title':
                 text_properties(vis)['text'] = {'expr': measure_ref('SM Drill Context')}
             elif role == 'date_title':

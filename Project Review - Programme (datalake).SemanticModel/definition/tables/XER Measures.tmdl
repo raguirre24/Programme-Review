@@ -1163,8 +1163,8 @@ table 'XER Measures'
 	measure 'CA Inspector Title' =
 			IF(
 			    [CA Inspector Scope Ready],
-			    "Activities by Calendar · Remaining Working Days vs Remaining Calendar Days",
-			    "Activities by Calendar · select one project to list activities"
+			    "ACTIVITIES BY CALENDAR · REMAINING WORKING DAYS VS REMAINING CALENDAR DAYS",
+			    "ACTIVITIES BY CALENDAR · SELECT ONE PROJECT TO LIST ACTIVITIES"
 			)
 		formatString: @
 		displayFolder: Calendar Analysis
@@ -1207,10 +1207,10 @@ table 'XER Measures'
 			        NOT ISBLANK(CellDays),
 			        SWITCH(
 			            TRUE(),
-			            [CA Monthly Active Activities] = 0, "#E7E6E6",
-			            CellDays = 0, "#C00000",
-			            CALCULATE([CA Monthly Active Activities], KEEPFILTERS('01 XER_TASK'[CriticalStatus] = "Critical")) > 0, "#FFC7CE",
-			            CALCULATE([CA Monthly Active Activities], KEEPFILTERS('01 XER_TASK'[CriticalStatus] = "Near Critical")) > 0, "#FFEB9C"
+			            [CA Monthly Active Activities] = 0, "#EDF0F4",
+			            CellDays = 0, "#D12330",
+			            CALCULATE([CA Monthly Active Activities], KEEPFILTERS('01 XER_TASK'[CriticalStatus] = "Critical")) > 0, "#FCE8EA",
+			            CALCULATE([CA Monthly Active Activities], KEEPFILTERS('01 XER_TASK'[CriticalStatus] = "Near Critical")) > 0, "#FEF3C7"
 			        )
 			    )
 		formatString: @
@@ -1222,14 +1222,14 @@ table 'XER Measures'
 			VAR Fill = [CA Monthly Working Days Colour]
 			RETURN
 			    IF(
-			        Fill = "#E7E6E6" && [CA Monthly Working Days] = 0,
-			        "#C00000",
+			        Fill = "#EDF0F4" && [CA Monthly Working Days] = 0,
+			        "#B91C1C",
 			        SWITCH(
 			            Fill,
-			            "#E7E6E6", "#595959",
-			            "#C00000", "#FFFFFF",
-			            "#FFC7CE", "#9C0006",
-			            "#FFEB9C", "#9C5700"
+			            "#EDF0F4", "#475569",
+			            "#D12330", "#FFFFFF",
+			            "#FCE8EA", "#991B1B",
+			            "#FEF3C7", "#92400E"
 			        )
 			    )
 		formatString: @
@@ -1688,9 +1688,9 @@ table 'XER Measures'
 			RETURN
 			    IF(
 			        ISBLANK(Code),
-			        "Cliff edge · select one project and one update",
-			        "Cliff edge · " & Code & " · " & TaskName
-			            & IF(NOT HASONEVALUE('01 XER_TASK'[task_code]), " (largest stretch ratio; click an activity to change)")
+			        "CLIFF EDGE · SELECT ONE PROJECT AND ONE UPDATE",
+			        UPPER("CLIFF EDGE · " & Code & " · " & TaskName
+			            & IF(NOT HASONEVALUE('01 XER_TASK'[task_code]), " (LARGEST STRETCH RATIO; CLICK AN ACTIVITY TO CHANGE)"))
 			    )
 		formatString: @
 		displayFolder: Calendar Stretch
@@ -1806,8 +1806,8 @@ table 'XER Measures'
 	measure 'CA Working Days Matrix Title' =
 			VAR SelectedFields = SELECTEDVALUE('Calendar Period'[Period Fields])
 			RETURN
-			    IF(SelectedFields = NAMEOF('Scenario Date'[Week]), "Weekly", "Monthly")
-			        & " Working Days by Calendar (Data Date to Project Finish) · click a cell to inspect activities"
+			    IF(SelectedFields = NAMEOF('Scenario Date'[Week]), "WEEKLY", "MONTHLY")
+			        & " WORKING DAYS BY CALENDAR · CLICK A CELL TO INSPECT"
 		formatString: @
 		displayFolder: Calendar Analysis
 		lineageTag: 51fa1c56-4293-5029-a649-0e671f9b8a57

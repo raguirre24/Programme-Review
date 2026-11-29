@@ -520,64 +520,64 @@ table 'XER Metrics'
 
 	measure 'SM High Duration Colour' =
 			VAR GradeValue = [SM High Duration Points]
-			RETURN SWITCH ( TRUE (), ISBLANK ( GradeValue ), "#687078",
-			    GradeValue >= 1, "#4b6110", GradeValue > 0, "#9C6500", "#6f0516" )
+			RETURN SWITCH ( TRUE (), ISBLANK ( GradeValue ), "#64748B",
+			    GradeValue >= 1, "#15803D", GradeValue > 0, "#D97706", "#D12330" )
 		formatString: @
 		displayFolder: Schedule Quality Formatting
 		lineageTag: 6d26e6fa-59f2-4b58-931f-f2cdbdc06105
 
 	measure 'SM Leads Colour' =
 			VAR GradeValue = [SM Leads Points]
-			RETURN SWITCH ( TRUE (), ISBLANK ( GradeValue ), "#687078",
-			    GradeValue >= 1, "#4b6110", GradeValue > 0, "#9C6500", "#6f0516" )
+			RETURN SWITCH ( TRUE (), ISBLANK ( GradeValue ), "#64748B",
+			    GradeValue >= 1, "#15803D", GradeValue > 0, "#D97706", "#D12330" )
 		formatString: @
 		displayFolder: Schedule Quality Formatting
 		lineageTag: 8d110e18-8f1f-4086-8a7e-21c67e2932be
 
 	measure 'SM Lags Colour' =
 			VAR GradeValue = [SM Lags Points]
-			RETURN SWITCH ( TRUE (), ISBLANK ( GradeValue ), "#687078",
-			    GradeValue >= 1, "#4b6110", GradeValue > 0, "#9C6500", "#6f0516" )
+			RETURN SWITCH ( TRUE (), ISBLANK ( GradeValue ), "#64748B",
+			    GradeValue >= 1, "#15803D", GradeValue > 0, "#D97706", "#D12330" )
 		formatString: @
 		displayFolder: Schedule Quality Formatting
 		lineageTag: 3f08e482-48c9-4eb7-93aa-e8806e70d768
 
 	measure 'SM Missing Logic Colour' =
 			VAR GradeValue = [SM Missing Logic Points]
-			RETURN SWITCH ( TRUE (), ISBLANK ( GradeValue ), "#687078",
-			    GradeValue >= 1, "#4b6110", GradeValue > 0, "#9C6500", "#6f0516" )
+			RETURN SWITCH ( TRUE (), ISBLANK ( GradeValue ), "#64748B",
+			    GradeValue >= 1, "#15803D", GradeValue > 0, "#D97706", "#D12330" )
 		formatString: @
 		displayFolder: Schedule Quality Formatting
 		lineageTag: 577216d6-a0ce-402a-9cf4-784233e67ca4
 
 	measure 'SM FS Colour' =
 			VAR GradeValue = [SM FS Points]
-			RETURN SWITCH ( TRUE (), ISBLANK ( GradeValue ), "#687078",
-			    GradeValue >= 1, "#4b6110", GradeValue > 0, "#9C6500", "#6f0516" )
+			RETURN SWITCH ( TRUE (), ISBLANK ( GradeValue ), "#64748B",
+			    GradeValue >= 1, "#15803D", GradeValue > 0, "#D97706", "#D12330" )
 		formatString: @
 		displayFolder: Schedule Quality Formatting
 		lineageTag: 09283ee4-08ed-4cd3-b649-c6641827ac41
 
 	measure 'SM Negative Float Colour' =
 			VAR GradeValue = [SM Negative Float Points]
-			RETURN SWITCH ( TRUE (), ISBLANK ( GradeValue ), "#687078",
-			    GradeValue >= 1, "#4b6110", GradeValue > 0, "#9C6500", "#6f0516" )
+			RETURN SWITCH ( TRUE (), ISBLANK ( GradeValue ), "#64748B",
+			    GradeValue >= 1, "#15803D", GradeValue > 0, "#D97706", "#D12330" )
 		formatString: @
 		displayFolder: Schedule Quality Formatting
 		lineageTag: d4ce2a65-2fbc-4e37-92c7-1b4b4b65e7ed
 
 	measure 'SM Constraints Colour' =
 			VAR GradeValue = [SM Constraints Points]
-			RETURN SWITCH ( TRUE (), ISBLANK ( GradeValue ), "#687078",
-			    GradeValue >= 1, "#4b6110", GradeValue > 0, "#9C6500", "#6f0516" )
+			RETURN SWITCH ( TRUE (), ISBLANK ( GradeValue ), "#64748B",
+			    GradeValue >= 1, "#15803D", GradeValue > 0, "#D97706", "#D12330" )
 		formatString: @
 		displayFolder: Schedule Quality Formatting
 		lineageTag: 1b9a485e-6758-492d-b59a-ef8a4dc334f0
 
 	measure 'SM Invalid Dates Colour' =
 			VAR GradeValue = [SM Invalid Dates Points]
-			RETURN SWITCH ( TRUE (), ISBLANK ( GradeValue ), "#687078",
-			    GradeValue >= 1, "#4b6110", GradeValue > 0, "#9C6500", "#6f0516" )
+			RETURN SWITCH ( TRUE (), ISBLANK ( GradeValue ), "#64748B",
+			    GradeValue >= 1, "#15803D", GradeValue > 0, "#D97706", "#D12330" )
 		formatString: @
 		displayFolder: Schedule Quality Formatting
 		lineageTag: d33bc63c-5252-4869-bd63-80ad0e9f0250
@@ -585,9 +585,9 @@ table 'XER Metrics'
 	/// Headline colour from the score itself: green at 95% or more, amber at 75% or more, red below. Check colours show where to look.
 	measure 'SM Score Colour' =
 			VAR MetricValue = [Score]
-			RETURN SWITCH ( TRUE (), ISBLANK ( MetricValue ), "#687078",
-			    MetricValue >= 0.95, "#4b6110",
-			    MetricValue >= 0.75, "#9C6500", "#6f0516" )
+			RETURN SWITCH ( TRUE (), ISBLANK ( MetricValue ), "#64748B",
+			    MetricValue >= 0.95, "#15803D",
+			    MetricValue >= 0.75, "#D97706", "#D12330" )
 		formatString: @
 		displayFolder: Schedule Quality Formatting
 		lineageTag: 1b430a82-d792-4e24-9408-3562bbcdf5bb
@@ -1076,8 +1076,8 @@ table 'XER Metrics'
 
 	measure 'SM Out Of Sequence Colour' =
 			VAR GradeValue = [SM Out Of Sequence Points]
-			RETURN SWITCH ( TRUE (), ISBLANK ( GradeValue ), "#687078",
-			    GradeValue >= 1, "#4b6110", GradeValue > 0, "#9C6500", "#6f0516" )
+			RETURN SWITCH ( TRUE (), ISBLANK ( GradeValue ), "#64748B",
+			    GradeValue >= 1, "#15803D", GradeValue > 0, "#D97706", "#D12330" )
 		formatString: @
 		displayFolder: Schedule Quality Formatting
 		lineageTag: 49f4e577-9562-40e0-b545-0bc51b5aeacf
@@ -1098,8 +1098,8 @@ table 'XER Metrics'
 
 	measure 'SM Baseline Coverage Colour' =
 			VAR GradeValue = [SM Baseline Coverage Points]
-			RETURN SWITCH ( TRUE (), ISBLANK ( GradeValue ), "#687078",
-			    GradeValue >= 1, "#4b6110", GradeValue > 0, "#9C6500", "#6f0516" )
+			RETURN SWITCH ( TRUE (), ISBLANK ( GradeValue ), "#64748B",
+			    GradeValue >= 1, "#15803D", GradeValue > 0, "#D97706", "#D12330" )
 		formatString: @
 		displayFolder: Schedule Quality Formatting
 		lineageTag: 2d7ec45b-acb0-410e-9b78-e84e33a8d204

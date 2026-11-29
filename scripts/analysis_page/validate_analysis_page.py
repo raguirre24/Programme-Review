@@ -5,7 +5,7 @@
 Checks: the former Duration and Constraint pages and their project-menu bookmarks are gone; the page name, visual count
 and page filters (TaskType_Classified in Milestone, Activity; Is Unscheduled = false); every Float and Duration data
 visual keeps its TaskType_Classified = 'Activity' filter and no Constraint visual has one; the three view bookmarks
-(same 21 targets, display only, each showing its own view), their group and the navigator default (Float); the saved
+(same 20 targets, display only, each showing its own view), their group and the navigator default (Float); the saved
 view (Float visible, Duration and Constraint hidden); no filtering between views; unique filter names on the page; the
 scoped project-menu bookmarks; and parity with merge_analysis_page.py --check. Read-only.
 """

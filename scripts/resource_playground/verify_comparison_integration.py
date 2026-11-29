@@ -18,9 +18,9 @@ TABLE = "Scenario Comparison Calendar"
 IDS = {name: hashlib.sha256(("resource-playground-comparison-v1:" + name).encode()).hexdigest()[:20]
        for name in ["selector", "results", "finish", "status", "chart", "help", "view-navigation"]}
 HEADER_NAV_VISUALS = {
-    "0205468805ab90499de6", "03fe0bf469cf674fcd83", "42028c831190ced43922",
-    "8176899626f3b56a69c1", "a12fa8f42142c61203d5", "ad7400649f94db2c6276",
-    "bf2c5a9d2aaf3cf456d7", "c3fd436b960b0d6d8f8c", "d80c22aa4fc16a4ee9d2",
+    "0205468805ab90499de6", "42028c831190ced43922", "5458accb56d4d8d5021f",
+    "66bd8c645138cbe3dbf6", "ad7400649f94db2c6276", "bf2c5a9d2aaf3cf456d7",
+    "c3fd436b960b0d6d8f8c", "d80c22aa4fc16a4ee9d2", "ed8a0f227cae4407aed0",
     "f07b62160a6bcaded91e", "fa323b6b39cecca295b5",
 }
 # Histogram (former Resources page), Simulator (single calendar) and Compare views of the merged Resources page.

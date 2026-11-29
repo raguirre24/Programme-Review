@@ -538,11 +538,13 @@ def verify_pbir_page() -> dict:
     assert matrix_title.get("Measure", {}).get("Property") == "CA Working Days Matrix Title", (
         "ca22calmatx000000022 title must be bound to [CA Working Days Matrix Title]")
     switch = json.loads((page_dir / "visuals" / "ca27periodslc0000027" / "visual.json").read_text(encoding="utf-8"))
-    assert visual_types["ca27periodslc0000027"] == "slicer"
+    assert visual_types["ca27periodslc0000027"] == "advancedSlicerVisual"
     assert [p["queryRef"] for p in switch["visual"]["query"]["queryState"]["Values"]["projections"]] == ["Calendar Period.Period"]
     switch_objects = switch["visual"]["objects"]
-    assert switch_objects["data"][0]["properties"]["mode"]["expr"]["Literal"]["Value"] == "'Basic'"
-    assert switch_objects["general"][0]["properties"]["orientation"]["expr"]["Literal"]["Value"] == "1D", "ca27 must show tiles"
+    layout_props = switch_objects["layout"][0]["properties"]
+    assert layout_props["rowCount"]["expr"]["Literal"]["Value"] == "1L" and layout_props["columnCount"]["expr"]["Literal"]["Value"] == "2L", (
+        "ca27 must show a single-row 2-pill Monthly | Weekly toggle"
+    )
     assert switch_objects["selection"][0]["properties"]["strictSingleSelect"]["expr"]["Literal"]["Value"] == "true"
     default = switch_objects["general"][0]["properties"]["filter"]["filter"]["Where"][0]["Condition"]["In"]["Values"]
     assert default == [[{"Literal": {"Value": "'''Scenario Date''[Month]'"}}]], "ca27 must default to Monthly"

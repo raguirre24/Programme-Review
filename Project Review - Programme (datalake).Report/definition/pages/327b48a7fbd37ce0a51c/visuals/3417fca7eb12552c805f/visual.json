@@ -150,7 +150,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FFFFFF'"
+                      "Value": "'#252423'"
                     }
                   }
                 }
@@ -161,7 +161,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#BE281D'"
+                      "Value": "'#F8FAFC'"
                     }
                   }
                 }
@@ -201,6 +201,20 @@
                   "Value": "90D"
                 }
               }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'''Segoe UI Semibold'', wf_segoe-ui_semibold, helvetica, arial, sans-serif'"
+                }
+              }
+            },
+            "bold": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
             }
           }
         }
@@ -220,7 +234,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#252525'"
+                      "Value": "'#252423'"
                     }
                   }
                 }
@@ -243,6 +257,13 @@
                   "Value": "true"
                 }
               }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Segoe UI'"
+                }
+              }
             }
           }
         }
@@ -250,13 +271,6 @@
       "grid": [
         {
           "properties": {
-            "rowPadding": {
-              "expr": {
-                "Literal": {
-                  "Value": "10D"
-                }
-              }
-            },
             "gridHorizontal": {
               "expr": {
                 "Literal": {
@@ -269,16 +283,9 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#DDDDDD'"
+                      "Value": "'#E5E7EB'"
                     }
                   }
-                }
-              }
-            },
-            "gridHorizontalWeight": {
-              "expr": {
-                "Literal": {
-                  "Value": "1D"
                 }
               }
             },
@@ -286,6 +293,13 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            },
+            "outlineWeight": {
+              "expr": {
+                "Literal": {
+                  "Value": "2D"
                 }
               }
             }
@@ -407,7 +421,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#F1F5EA'"
+                      "Value": "'#ECFDF5'"
                     }
                   }
                 }
@@ -418,7 +432,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#4B6110'"
+                      "Value": "'#15803D'"
                     }
                   }
                 }
@@ -457,7 +471,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FCF5E8'"
+                      "Value": "'#FEF3C7'"
                     }
                   }
                 }
@@ -468,7 +482,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#8A5600'"
+                      "Value": "'#92400E'"
                     }
                   }
                 }
@@ -507,7 +521,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FBEFF1'"
+                      "Value": "'#FCE8EA'"
                     }
                   }
                 }
@@ -518,7 +532,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#6F0516'"
+                      "Value": "'#991B1B'"
                     }
                   }
                 }
@@ -590,6 +604,117 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "border": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#DCDCDC'"
+                    }
+                  }
+                }
+              }
+            },
+            "radius": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            },
+            "width": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "dropShadow": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "padding": [
+        {
+          "properties": {
+            "top": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            },
+            "bottom": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            },
+            "left": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            },
+            "right": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "stylePreset": [
+        {
+          "properties": {
+            "name": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Minimal'"
                 }
               }
             }

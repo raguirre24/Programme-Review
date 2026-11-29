@@ -154,7 +154,12 @@ def analyse(data: dict, report_refs: set, allow: dict) -> dict:
             use((kind, table, name))
             use(('T', table, None))
     for table in allow.get('guardTables', []):
-        use(('T', table, None))
+        if table in tables:
+            use(('T', table, None))
+            for measure_name in tables[table].get('measures', []):
+                use(('M', table, measure_name))
+            for column in tables[table].get('columns', []):
+                use(('C', table, column['name']))
     changed = True
     while changed:
         while stack:
