@@ -181,7 +181,7 @@ table '11 XER_CALENDAR_DETAILED'
 				    AthenaAligned = fnXerCalendarApplyExceptionShift(AthenaTyped),
 				    AthenaWithProject = Table.AddColumn(AthenaAligned, "ProjectKey", each fnProjectIdentity([__ProjectCode]), type nullable text),
 				    AthenaFinal = Table.AddColumn(Table.SelectColumns(AthenaWithProject, List.Combine({ContractModelColumns, {"ProjectKey"}})), "IsCsvSource", each false, type logical),
-				    Empty = Table.AddColumn(Table.AddColumn(fnXerCsvEmptyTable("11_XER_CALENDAR_DETAILED"), "IsCsvSource", each false, type logical), "ProjectKey", each null, type nullable text),
+				    Empty = Table.AddColumn(Table.AddColumn(Table.SelectColumns(fnXerCsvEmptyTable("11_XER_CALENDAR_DETAILED"), ContractModelColumns), "IsCsvSource", each false, type logical), "ProjectKey", each null, type nullable text),
 				    AthenaBranch = if XerCsvRouting[HasAthenaProjects] then AthenaFinal else Empty,
 				    Combined = if XerCsvRouting[IsActive] then Table.Combine({AthenaBranch, fnXerCsvLoadTable("11_XER_CALENDAR_DETAILED")}) else AthenaBranch,
 				    Final = Table.SelectColumns(Combined, ModelColumns, MissingField.Error)

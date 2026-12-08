@@ -303,6 +303,15 @@ Object-only refresh and `commitMode = partialBatch` are unsupported for a source
 
 SharePoint Online ordinarily does not need an on-premises gateway when the Service can connect directly. If Athena is gateway-backed and the model combines it with SharePoint, the Power BI or gateway administrator may need to approve the cloud connection mapping through that cluster.
 
+### Switching `XerCsvEnabled` from `false` to `true` after publication
+
+Publishing with `XerCsvEnabled = false` and later switching `XerCsvEnabled = true` in Power BI Service works without republishing **only when all four prerequisites below are configured first** (none of them are exercised while `XerCsvEnabled = false`, because `Logos` hits SharePoint alone and the eleven XER tables hit Athena alone):
+
+1. **Gateway cloud-source mashup**: Once `XerCsvEnabled = true`, all eleven XER tables combine gateway-backed Athena (`AthenaDB`) with SharePoint Online inside the same query. Enable *"Allow user's cloud data sources to refresh through this gateway cluster"* on the Athena gateway cluster and map the SharePoint connection under **Gateway and cloud connections**.
+2. **Matching privacy levels (`Organizational`)**: Desktop's `fastCombine` does not apply in the Service. Set both the Athena and SharePoint connections to `Organizational` to prevent `Formula.Firewall` failures.
+3. **Durable SharePoint site & account access**: Ensure `SharePointSite` points to a site accessible by the Service refresh/OAuth account (do not rely on a personal OneDrive that the refresh credential cannot read), and that `Active/<PROJECT_CODE>` contains a valid schema `5.0` bundle.
+4. **Parameters, governance & transactional refresh**: Confirm `SelectedProjects` includes every code in `XerCsvProjectCodes` (already true when `SelectedProjects = ALL`), both `C` and `T` bundles exist if `SelectedProgrammeType = ALL`, every routed project exists in `dbo_project` and has a project-specific row in `dbo_userpermission`, and trigger a **whole-model transactional full refresh**.
+
 Microsoft documents the Service settings in [Configure scheduled refresh](https://learn.microsoft.com/en-us/power-bi/connect-data/refresh-scheduled-refresh) and [Data refresh in Power BI](https://learn.microsoft.com/en-us/power-bi/connect-data/refresh-data).
 
 ### Verify Service refresh performance

@@ -347,7 +347,22 @@ table '06 XER_PREDECESSOR'
 				            {"task_id_key", "pred_task_id_key"}
 				        ),
 				
-				    #"Parsed Date" = Table.TransformColumns(Source,{{"start", each Date.From(DateTimeZone.From(_)), type date}, {"finish", each Date.From(DateTimeZone.From(_)), type date}, {"predecessor_start", each Date.From(DateTimeZone.From(_)), type date}, {"predecessor_finish", each Date.From(DateTimeZone.From(_)), type date}}),
+				    ParseDateNz = (value as any) as nullable date =>
+				        if value = null or (Value.Is(value, type text) and Text.Trim(value) = "") then null
+				        else if Value.Is(value, type date) then value
+				        else if Value.Is(value, type datetime) then Date.From(value)
+				        else Date.From(DateTimeZone.From(value, "en-NZ")),
+				
+				    #"Parsed Date" =
+				        Table.TransformColumns(
+				            Source,
+				            {
+				                {"start", each ParseDateNz(_), type nullable date},
+				                {"finish", each ParseDateNz(_), type nullable date},
+				                {"predecessor_start", each ParseDateNz(_), type nullable date},
+				                {"predecessor_finish", each ParseDateNz(_), type nullable date}
+				            }
+				        ),
 				
 				    Typed =
 				        Table.TransformColumnTypes(
@@ -356,7 +371,8 @@ table '06 XER_PREDECESSOR'
 				                {"lag", type number},
 				                {"free_float", type number},
 				                {"total_float", type number}
-				            }
+				            },
+				            "en-NZ"
 				        ),
 				    Contract = Record.Field(XerCsvTableContracts, "06_XER_PREDECESSOR"),
 				    ContractModelColumns = Record.FieldOrDefault(Contract, "ModelColumns", Contract[Columns]),

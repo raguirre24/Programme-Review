@@ -6,7 +6,7 @@ expression SharePointSite = "https://accionaau-my.sharepoint.com/personal/ricard
 
 	annotation PBI_ResultType = Text
 
-expression SelectedProjects = "C6012, J2060, C6036" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+expression SelectedProjects = "C5001, C6036, CNZ01" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
 	lineageTag: a1b2c3d4-5e6f-7a8b-9c0d-ef1234567890
 	queryGroup: Database
 
@@ -258,7 +258,7 @@ expression AthenaScopeSql =
 
 	annotation PBI_ResultType = Text
 
-expression XerCsvEnabled = false meta [IsParameterQuery=true, Type="Logical", IsParameterQueryRequired=true]
+expression XerCsvEnabled = true meta [IsParameterQuery=true, Type="Logical", IsParameterQueryRequired=true]
 	lineageTag: 1553888a-a615-4930-b8a4-9c6d618fcfd8
 	queryGroup: XER
 
@@ -457,7 +457,8 @@ expression XerCsvTableContracts =
 		        NumberColumns = {"total_float", "remaining_duration", "free_float", "Previous Remaining Working Days"},
 		        RequiredColumns = {"status_code", "task_code", "task_type", "id_name", "calendar_id_key", "task_id_key", "monthupdate", "task_name", "data_date", "proj_id_key", "wbs_id_key", "filename", "ProjectCode", "UpdateDate", "ProjectName", "Finish_Variance_Previous_Month", "Driven_DataDate", "Planned Not Completed Last Period", "Start_Variance_Previous_Month", "Planned Last Period", "Completed Last Period", "Completed of Planned Last Period"},
 		        NamespaceColumns = {"calendar_id_key", "task_id_key", "proj_id_key", "wbs_id_key"},
-		        UniqueKeys = {{"task_id_key"}, {"filename", "task_code"}},
+		        // P6 exports can legitimately repeat task_code within one snapshot; task_id_key is the snapshot primary key.
+		        UniqueKeys = {{"task_id_key"}},
 		        SourceKeyColumn = null,
 		        ProjectColumn = "ProjectCode"
 		    ],
@@ -497,7 +498,8 @@ expression XerCsvTableContracts =
 		        DateColumns = {"start", "finish", "predecessor_start", "predecessor_finish"}, LogicalColumns = {}, IntegerColumns = {}, NumberColumns = {"lag", "free_float", "total_float"},
 		        RequiredColumns = {"pred_type", "task_id_key", "pred_task_id_key", "ProjectCode", "task_pred_id_key"},
 		        NamespaceColumns = {"task_id_key", "pred_task_id_key", "task_pred_id_key"},
-		        UniqueKeys = {{"task_pred_id_key"}},
+		        // Parser is authoritative for task_pred_id_key uniqueness; skip multi-million-row M distinct scan.
+		        UniqueKeys = {},
 		        SourceKeyColumn = "task_pred_id_key",
 		        ProjectColumn = "ProjectCode"
 		    ],
@@ -530,7 +532,8 @@ expression XerCsvTableContracts =
 		        DateColumns = {}, LogicalColumns = {}, IntegerColumns = {}, NumberColumns = {},
 		        RequiredColumns = {"actv_code_id_key", "task_id_key"},
 		        NamespaceColumns = {"actv_code_id_key", "task_id_key"},
-		        UniqueKeys = {{"task_id_key", "actv_code_id_key"}},
+		        // Parser is authoritative for composite uniqueness; skip multi-million-row M distinct scan.
+		        UniqueKeys = {},
 		        SourceKeyColumn = "task_id_key",
 		        ProjectColumn = null
 		    ],
@@ -599,9 +602,9 @@ expression fnXerCsvValidateRawTokens =
 		                if IsBlank(value) then true else
 		                let
 		                    token = Text.From(value),
-		                    parsed = try Date.FromText(token, [Format = "yyyy-MM-dd", Culture = "en-US"])
+		                    parsed = try Date.FromText(token, [Format = "yyyy-MM-dd", Culture = "en-NZ"])
 		                in
-		                    Text.Length(token) = 10 and Text.Range(token, 4, 1) = "-" and Text.Range(token, 7, 1) = "-" and IsDigits(Text.Remove(token, {"-"})) and not parsed[HasError] and Date.ToText(parsed[Value], "yyyy-MM-dd", "en-US") = token,
+		                    Text.Length(token) = 10 and Text.Range(token, 4, 1) = "-" and Text.Range(token, 7, 1) = "-" and IsDigits(Text.Remove(token, {"-"})) and not parsed[HasError] and Date.ToText(parsed[Value], "yyyy-MM-dd", "en-NZ") = token,
 		            IsLogical = (value as any) as logical => IsBlank(value) or List.Contains({"true", "false"}, Text.From(value)),
 		            IsInteger = (value as any) as logical =>
 		                if IsBlank(value) then true else
@@ -734,7 +737,7 @@ expression fnXerCsvReadBundle =
 		                        InvalidProjectCodes = Table.RowCount(Table.SelectRows(VersionChecked, each [project_code] = null or [project_code] = "" or [project_code] <> Text.Upper(Text.Trim([project_code]), ""))),
 		                        IdentityChecked = if InvalidProjectCodes = 0 then VersionChecked else error Error.Record("XerCsvManifest", "Manifest project_code must preserve the current parser's full trimmed, invariant-uppercase business code.", [BundleId = bundleName]),
 		                        StrictTokens = fnXerCsvValidateRawTokens(IdentityChecked, {"monthupdate", "update_date", "data_date"}, {}, {"row_count"}, {}, bundleName & "/XER_CSV_MANIFEST.csv"),
-		                        InvalidExportedAt = Table.RowCount(Table.SelectRows(StrictTokens, each let token = [exported_at_utc], parsed = try DateTimeZone.FromText(token) in token = null or token = "" or not Text.EndsWith(token, "Z") or parsed[HasError])),
+		                        InvalidExportedAt = Table.RowCount(Table.SelectRows(StrictTokens, each let token = [exported_at_utc], parsed = try DateTimeZone.FromText(token, [Culture = "en-NZ"]) in token = null or token = "" or not Text.EndsWith(token, "Z") or parsed[HasError])),
 		                        ExportedAtChecked = if InvalidExportedAt = 0 then StrictTokens else error Error.Record("XerCsvFormat", "exported_at_utc must be a non-blank ISO-8601 UTC value ending in Z.", [BundleId = bundleName]),
 		                        Typed = Table.TransformColumnTypes(
 		                            ExportedAtChecked,
@@ -762,7 +765,7 @@ expression fnXerCsvReadBundle =
 		                            }
 		                        )
 		                    in
-		                        Clean,
+		                        Table.Buffer(Clean),
 		    Result =
 		        if ParsedManifest = null then
 		            null
@@ -792,7 +795,7 @@ expression fnXerCsvReadBundle =
 		                TimestampDigits = if Text.Length(TimestampPart) = 16 then Text.Start(TimestampPart, 8) & Text.Range(TimestampPart, 9, 6) else "",
 		                DigitChars = List.Transform({48..57}, each Character.FromNumber(_)),
 		                TimestampIso = if Text.Length(TimestampPart) = 16 then Text.Start(TimestampPart, 4) & "-" & Text.Range(TimestampPart, 4, 2) & "-" & Text.Range(TimestampPart, 6, 2) & "T" & Text.Range(TimestampPart, 9, 2) & ":" & Text.Range(TimestampPart, 11, 2) & ":" & Text.Range(TimestampPart, 13, 2) & "Z" else "",
-		                ParsedBundleTimestamp = try DateTimeZone.FromText(TimestampIso),
+		                ParsedBundleTimestamp = try DateTimeZone.FromText(TimestampIso, [Culture = "en-NZ"]),
 		                BundleNameValid = Text.Length(TimestampPart) = 16 and Text.Range(TimestampPart, 8, 1) = "T" and Text.End(TimestampPart, 1) = "Z" and Text.Length(Text.Remove(TimestampDigits, DigitChars)) = 0 and not ParsedBundleTimestamp[HasError] and Text.Length(HashPart) = 8 and Text.Length(Text.Remove(HashPart, HexChars)) = 0,
 		                ManifestTableNames = List.Distinct(Table.Column(ParsedManifest, "table_name")),
 		                MissingManifestTables = List.Difference(ExpectedTableNames, ManifestTableNames),
@@ -830,14 +833,14 @@ expression fnXerCsvReadBundle =
 		                                    coreParts = Text.Split(core, "_"),
 		                                    tag = if List.Count(coreParts) = 2 then coreParts{0} else "",
 		                                    dateToken = if List.Count(coreParts) = 2 then coreParts{1} else "",
-		                                    parsedDate = try Date.FromText(dateToken, [Format = "yyyyMMdd", Culture = "en-US"]),
-		                                    dateValid = Text.Length(dateToken) = 8 and Text.Length(Text.Remove(dateToken, DigitChars)) = 0 and not parsedDate[HasError] and Date.ToText(parsedDate[Value], "yyyyMMdd", "en-US") = dateToken,
+		                                    parsedDate = try Date.FromText(dateToken, [Format = "yyyyMMdd", Culture = "en-NZ"]),
+		                                    dateValid = Text.Length(dateToken) = 8 and Text.Length(Text.Remove(dateToken, DigitChars)) = 0 and not parsedDate[HasError] and Date.ToText(parsedDate[Value], "yyyyMMdd", "en-NZ") = dateToken,
 		                                    baselineTail = if Text.StartsWith(tag, "BL") then Text.Range(tag, 2) else "",
 		                                    baselineParts = Text.Split(baselineTail, "-"),
 		                                    baselineTagValid = List.Contains({1, 2}, List.Count(baselineParts)) and Text.Length(baselineParts{0}) = 2 and Text.Length(Text.Remove(baselineParts{0}, DigitChars)) = 0 and (List.Count(baselineParts) = 1 or (Text.Length(baselineParts{1}) = 1 and Text.Length(Text.Remove(baselineParts{1}, List.Transform({65..90}, each Character.FromNumber(_)))) = 0)),
 		                                    updateMonth = if Text.Length(tag) = 4 and Text.Length(Text.Remove(tag, DigitChars)) = 0 then Number.FromText(Text.End(tag, 2), "en-US") else null,
 		                                    updateTagValid = updateMonth <> null and updateMonth >= 1 and updateMonth <= 12,
-		                                    kindTagValid = if source[snapshot_kind] = "BASELINE" then baselineTagValid else if source[snapshot_kind] = "UPDATE" then updateTagValid and tag = Date.ToText(source[monthupdate], "yyMM", "en-US") and source[update_date] = Date.EndOfMonth(source[monthupdate]) else false
+		                                    kindTagValid = if source[snapshot_kind] = "BASELINE" then baselineTagValid else if source[snapshot_kind] = "UPDATE" then updateTagValid and tag = Date.ToText(source[monthupdate], "yyMM", "en-NZ") and source[update_date] = Date.EndOfMonth(source[monthupdate]) else false
 		                                in
 		                                    hasEnvelope and List.Count(coreParts) = 2 and tag = source[snapshot_tag] and dateValid and parsedDate[Value] = source[data_date] and kindTagValid
 		                        )
@@ -981,7 +984,7 @@ expression XerCsvSelectedBundles =
 		                        HexChars = List.Combine({DigitChars, List.Transform({65..70}, each Character.FromNumber(_))}),
 		                        TimestampDigits = if Text.Length(TimestampPart) = 16 then Text.Start(TimestampPart, 8) & Text.Range(TimestampPart, 9, 6) else "",
 		                        TimestampIso = if Text.Length(TimestampPart) = 16 then Text.Start(TimestampPart, 4) & "-" & Text.Range(TimestampPart, 4, 2) & "-" & Text.Range(TimestampPart, 6, 2) & "T" & Text.Range(TimestampPart, 9, 2) & ":" & Text.Range(TimestampPart, 11, 2) & ":" & Text.Range(TimestampPart, 13, 2) & "Z" else "",
-		                        ParsedTimestamp = try DateTimeZone.FromText(TimestampIso),
+		                        ParsedTimestamp = try DateTimeZone.FromText(TimestampIso, [Culture = "en-NZ"]),
 		                        NameValid =
 		                            List.Count(Parts) = 3 and List.Contains({"C", "T"}, ProgrammeType) and
 		                            Text.Length(TimestampPart) = 16 and Text.Range(TimestampPart, 8, 1) = "T" and Text.End(TimestampPart, 1) = "Z" and
@@ -1126,6 +1129,117 @@ expression fnXerCsvReadBundleTable =
 		                        RowCountMessage,
 		                        [ProjectCode = bundle[ProjectCode], ProgrammeType = bundle[ProgrammeType], BundleId = bundle[BundleId], TableName = tableName, FileName = Contract[FileName], ExpectedRows = ExpectedRows, ActualRows = ActualRows]
 		                    ),
+		            DigitChars = List.Buffer(List.Transform({48..57}, each Character.FromNumber(_))),
+		            UpperChars = List.Buffer(List.Transform({65..90}, each Character.FromNumber(_))),
+		            NumberChars = List.Buffer(List.Combine({DigitChars, {"-", "+", ".", "e", "E"}})),
+		            BundleContext = [
+		                ProjectToken = fnXerCsvProjectToken(bundle[ProjectCode]),
+		                ProgrammeType = bundle[ProgrammeType],
+		                ProjectCode = bundle[ProjectCode],
+		                BundleId = bundle[BundleId],
+		                ValidSnapshotTags = List.Buffer(List.Distinct(bundle[Manifest][snapshot_tag])),
+		                ValidFilenames = List.Buffer(List.Distinct(bundle[Manifest][canonical_xer_filename])),
+		                DigitChars = DigitChars,
+		                UpperChars = UpperChars,
+		                NumberChars = NumberChars
+		            ],
+		            MakeColumnConverter = (columnName as text) as function =>
+		                let
+		                    IsRequired = List.Contains(Contract[RequiredColumns], columnName),
+		                    IsNamespace = List.Contains(Contract[NamespaceColumns], columnName),
+		                    IsDateColumn = List.Contains(Contract[DateColumns], columnName),
+		                    IsLogicalColumn = List.Contains(Contract[LogicalColumns], columnName),
+		                    IsIntegerColumn = List.Contains(Contract[IntegerColumns], columnName),
+		                    IsNumberColumn = List.Contains(Contract[NumberColumns], columnName),
+		                    IsProjectColumn = Contract[ProjectColumn] <> null and columnName = Contract[ProjectColumn],
+		                    IsFilenameColumn = columnName = "filename",
+		                    ExpectedProjectCode = BundleContext[ProjectCode],
+		                    ValidFilenames = BundleContext[ValidFilenames],
+		                    BundleId = BundleContext[BundleId]
+		                in
+		                    if IsNamespace then
+		                        (cellValue as any) as any => fnXerCsvValidateKey(cellValue, bundle, columnName, IsRequired, BundleContext)
+		                    else if IsDateColumn then
+		                        (cellValue as any) as any =>
+		                            let
+		                                Token = if cellValue = null then null else Text.From(cellValue),
+		                                Trimmed = if Token = null then null else Text.Trim(Token),
+		                                IsBlank = Trimmed = null or Trimmed = ""
+		                            in
+		                                if IsBlank and IsRequired then error Error.Record("XerCsvData", "A required CSV field is null or blank.", [BundleId = BundleId, Column = columnName])
+		                                else if IsBlank then null
+		                                else if Text.Length(Token) = 10 and Text.Range(Token, 4, 1) = "-" and Text.Range(Token, 7, 1) = "-" then
+		                                    let DateValue = try Date.FromText(Token, [Format = "yyyy-MM-dd", Culture = "en-NZ"])
+		                                    in if not DateValue[HasError] and Date.ToText(DateValue[Value], "yyyy-MM-dd", "en-NZ") = Token then DateValue[Value] else error Error.Record("XerCsvFormat", "Date value must use yyyy-MM-dd.", [BundleId = BundleId, Column = columnName, Value = Token])
+		                                else error Error.Record("XerCsvFormat", "Date value must use yyyy-MM-dd.", [BundleId = BundleId, Column = columnName, Value = Token])
+		                    else if IsLogicalColumn then
+		                        (cellValue as any) as any =>
+		                            let
+		                                Token = if cellValue = null then null else Text.From(cellValue),
+		                                Trimmed = if Token = null then null else Text.Trim(Token),
+		                                IsBlank = Trimmed = null or Trimmed = ""
+		                            in
+		                                if IsBlank and IsRequired then error Error.Record("XerCsvData", "A required CSV field is null or blank.", [BundleId = BundleId, Column = columnName])
+		                                else if IsBlank then null
+		                                else if Token = "true" then true
+		                                else if Token = "false" then false
+		                                else error Error.Record("XerCsvFormat", "Logical value must be true or false.", [BundleId = BundleId, Column = columnName, Value = Token])
+		                    else if IsIntegerColumn then
+		                        (cellValue as any) as any =>
+		                            let
+		                                Token = if cellValue = null then null else Text.From(cellValue),
+		                                Trimmed = if Token = null then null else Text.Trim(Token),
+		                                IsBlank = Trimmed = null or Trimmed = "",
+		                                Unsigned = if IsBlank then "" else if Text.StartsWith(Token, "-") then Text.Range(Token, 1) else Token
+		                            in
+		                                if IsBlank and IsRequired then error Error.Record("XerCsvData", "A required CSV field is null or blank.", [BundleId = BundleId, Column = columnName])
+		                                else if IsBlank then null
+		                                else if Text.Length(Unsigned) > 0 and Text.Length(Text.Remove(Unsigned, DigitChars)) = 0 then Int64.From(Number.FromText(Token, "en-US"))
+		                                else error Error.Record("XerCsvFormat", "Integer value must use invariant digits.", [BundleId = BundleId, Column = columnName, Value = Token])
+		                    else if IsNumberColumn then
+		                        (cellValue as any) as any =>
+		                            let
+		                                Token = if cellValue = null then null else Text.From(cellValue),
+		                                Trimmed = if Token = null then null else Text.Trim(Token),
+		                                IsBlank = Trimmed = null or Trimmed = ""
+		                            in
+		                                if IsBlank and IsRequired then error Error.Record("XerCsvData", "A required CSV field is null or blank.", [BundleId = BundleId, Column = columnName])
+		                                else if IsBlank then null
+		                                else
+		                                    let NumberValue = try Number.FromText(Token, "en-US")
+		                                    in if Token = Trimmed and Text.Length(Text.Select(Token, DigitChars)) > 0 and Text.Length(Text.Remove(Token, NumberChars)) = 0 and not Text.Contains(Token, ",") and not NumberValue[HasError] then NumberValue[Value] else error Error.Record("XerCsvFormat", "Number value must use an invariant decimal point.", [BundleId = BundleId, Column = columnName, Value = Token])
+		                    else if IsProjectColumn then
+		                        (cellValue as any) as any =>
+		                            let
+		                                Token = if cellValue = null then null else Text.From(cellValue),
+		                                Trimmed = if Token = null then null else Text.Trim(Token),
+		                                IsBlank = Trimmed = null or Trimmed = ""
+		                            in
+		                                if IsBlank and IsRequired then error Error.Record("XerCsvData", "A required CSV field is null or blank.", [BundleId = BundleId, Column = columnName])
+		                                else if IsBlank then null
+		                                else if Token = ExpectedProjectCode then Token
+		                                else error Error.Record("XerCsvData", "CSV ProjectCode must exactly match the full business code in its manifest.", [BundleId = BundleId, Column = columnName, Value = Token, Expected = ExpectedProjectCode])
+		                    else if IsFilenameColumn then
+		                        (cellValue as any) as any =>
+		                            let
+		                                Token = if cellValue = null then null else Text.From(cellValue),
+		                                Trimmed = if Token = null then null else Text.Trim(Token),
+		                                IsBlank = Trimmed = null or Trimmed = ""
+		                            in
+		                                if IsBlank and IsRequired then error Error.Record("XerCsvData", "A required CSV field is null or blank.", [BundleId = BundleId, Column = columnName])
+		                                else if IsBlank then null
+		                                else if List.Contains(ValidFilenames, Token) then Token
+		                                else error Error.Record("XerCsvData", "CSV filename must match a canonical XER filename in the selected manifest.", [BundleId = BundleId, Column = columnName, Value = Token])
+		                    else
+		                        (cellValue as any) as any =>
+		                            let
+		                                Token = if cellValue = null then null else Text.From(cellValue),
+		                                Trimmed = if Token = null then null else Text.Trim(Token),
+		                                IsBlank = Trimmed = null or Trimmed = ""
+		                            in
+		                                if IsBlank and IsRequired then error Error.Record("XerCsvData", "A required CSV field is null or blank.", [BundleId = BundleId, Column = columnName])
+		                                else if IsBlank then null
+		                                else Token,
 		            TransformOperations =
 		                List.Transform(
 		                    Contract[Types],
@@ -1134,7 +1248,7 @@ expression fnXerCsvReadBundleTable =
 		                            ColumnName = columnType{0},
 		                            TargetType = columnType{1}
 		                        in
-		                            {ColumnName, (cellValue as any) as any => fnXerCsvConvertValue(cellValue, ColumnName, Contract, bundle), TargetType}
+		                            {ColumnName, MakeColumnConverter(ColumnName), TargetType}
 		                ),
 		            Converted = Table.TransformColumns(RowCountChecked, TransformOperations, null, MissingField.Error),
 		            InvalidUniqueKeys = List.Select(Contract[UniqueKeys], (keyColumns as list) => Table.RowCount(Table.Distinct(Table.SelectColumns(Converted, keyColumns))) <> ActualRows),
@@ -1189,15 +1303,16 @@ expression AthenaDsn = "primary_p6_bi_reporting" meta [IsParameterQuery=true, Ty
 
 expression fnXerCsvValidateKey =
 		let
-		    fn = (value as any, bundle as record, columnName as text, required as logical) as nullable text =>
+		    fn = (value as any, bundle as record, columnName as text, required as logical, optional precomputed as nullable record) as nullable text =>
 		        let
 		            Raw = if value = null then null else Text.From(value),
 		            IsBlank = Raw = null or Raw = "",
 		            Parts = if IsBlank then {} else Text.Split(Raw, "::"),
-		            ProjectToken = fnXerCsvProjectToken(bundle[ProjectCode]),
-		            ProgrammeType = bundle[ProgrammeType],
-		            DigitChars = List.Transform({48..57}, each Character.FromNumber(_)),
-		            UpperChars = List.Transform({65..90}, each Character.FromNumber(_)),
+		            ProjectToken = if precomputed <> null then precomputed[ProjectToken] else fnXerCsvProjectToken(bundle[ProjectCode]),
+		            ProgrammeType = if precomputed <> null then precomputed[ProgrammeType] else bundle[ProgrammeType],
+		            ValidSnapshotTags = if precomputed <> null then precomputed[ValidSnapshotTags] else bundle[Manifest][snapshot_tag],
+		            DigitChars = if precomputed <> null then precomputed[DigitChars] else List.Transform({48..57}, each Character.FromNumber(_)),
+		            UpperChars = if precomputed <> null then precomputed[UpperChars] else List.Transform({65..90}, each Character.FromNumber(_)),
 		            IsDigits = (token as text) as logical => Text.Length(token) > 0 and Text.Length(Text.Remove(token, DigitChars)) = 0,
 		            IsSnapshotTag = (token as text) as logical =>
 		                let
@@ -1212,7 +1327,7 @@ expression fnXerCsvValidateKey =
 		            CurrentValid =
 		                List.Count(Parts) = 5 and Parts{0} = "CSV" and
 		                Parts{1} = ProjectToken and Parts{2} = ProgrammeType and
-		                IsSnapshotTag(Parts{3}) and List.Contains(bundle[Manifest][snapshot_tag], Parts{3}) and IsNativeId(Parts{4}),
+		                List.Contains(ValidSnapshotTags, Parts{3}) and IsSnapshotTag(Parts{3}) and IsNativeId(Parts{4}),
 		            Result =
 		                if IsBlank and not required then
 		                    null
@@ -1248,7 +1363,7 @@ expression fnXerCsvConvertValue =
 		            IsNumberColumn = List.Contains(contract[NumberColumns], columnName),
 		            DigitChars = List.Transform({48..57}, each Character.FromNumber(_)),
 		            NumberChars = List.Combine({DigitChars, {"-", "+", ".", "e", "E"}}),
-		            DateValue = if IsBlank then null else try Date.FromText(Token, [Format = "yyyy-MM-dd", Culture = "en-US"]),
+		            DateValue = if IsBlank then null else try Date.FromText(Token, [Format = "yyyy-MM-dd", Culture = "en-NZ"]),
 		            UnsignedInteger = if IsBlank then "" else if Text.StartsWith(Token, "-") then Text.Range(Token, 1) else Token,
 		            IntegerValid = not IsBlank and Text.Length(UnsignedInteger) > 0 and Text.Length(Text.Remove(UnsignedInteger, DigitChars)) = 0,
 		            NumberValue = if IsBlank then null else try Number.FromText(Token, "en-US"),
@@ -1261,7 +1376,7 @@ expression fnXerCsvConvertValue =
 		                else if IsBlank then
 		                    null
 		                else if IsDateColumn then
-		                    if Text.Length(Token) = 10 and Text.Range(Token, 4, 1) = "-" and Text.Range(Token, 7, 1) = "-" and not DateValue[HasError] and Date.ToText(DateValue[Value], "yyyy-MM-dd", "en-US") = Token then DateValue[Value] else error Error.Record("XerCsvFormat", "Date value must use yyyy-MM-dd.", [BundleId = bundle[BundleId], Column = columnName, Value = Token])
+		                    if Text.Length(Token) = 10 and Text.Range(Token, 4, 1) = "-" and Text.Range(Token, 7, 1) = "-" and not DateValue[HasError] and Date.ToText(DateValue[Value], "yyyy-MM-dd", "en-NZ") = Token then DateValue[Value] else error Error.Record("XerCsvFormat", "Date value must use yyyy-MM-dd.", [BundleId = bundle[BundleId], Column = columnName, Value = Token])
 		                else if IsLogicalColumn then
 		                    if Token = "true" then true else if Token = "false" then false else error Error.Record("XerCsvFormat", "Logical value must be true or false.", [BundleId = bundle[BundleId], Column = columnName, Value = Token])
 		                else if IsIntegerColumn then
@@ -1521,18 +1636,39 @@ expression fnXerCsvValidateCalendarDetails =
 		(source as table, bundle as record) as table =>
 		let
 		    // Invalid calendars retain blank keys; the exact transport cannot assign them to a stage.
-		    // Reconcile attributable source counts and remaining rows by metadata MonthUpdate, never invent an identity.
+		    // Reconcile attributable source counts and remaining rows by metadata MonthUpdate in one grouped pass, never invent an identity.
 		    ManifestRows = Table.SelectRows(bundle[Manifest], each [table_name] = "11_XER_CALENDAR_DETAILED"),
-		    Metadata = Table.AddColumn(ManifestRows, "__CalendarSourceToken", each [snapshot_tag], type text),
+		    Metadata = Table.Buffer(Table.AddColumn(ManifestRows, "__CalendarSourceToken", each [snapshot_tag], type text)),
+		    ValidMonths = List.Buffer(List.Distinct(Metadata[monthupdate])),
 		    WithToken = Table.AddColumn(source, "__CalendarSourceToken", each if [clndr_id_key] = null then null else Text.Split([clndr_id_key], "::"){3}, type nullable text),
-		    InvalidContext = Table.RowCount(Table.SelectRows(WithToken, (current as record) as logical =>
+		    Grouped = Table.Buffer(Table.Group(WithToken, {"__CalendarSourceToken", "MonthUpdate"}, {{"RowCount", Table.RowCount, Int64.Type}})),
+		    InvalidGroups = Table.SelectRows(Grouped, (current as record) as logical =>
 		        let
-		            Matches = if current[__CalendarSourceToken] = null then Table.SelectRows(Metadata, each [monthupdate] = current[MonthUpdate]) else Table.SelectRows(Metadata, each [__CalendarSourceToken] = current[__CalendarSourceToken] and [monthupdate] = current[MonthUpdate])
-		        in current[MonthUpdate] = null or Table.RowCount(Matches) = 0)),
+		            HasMatch =
+		                if current[MonthUpdate] = null then
+		                    false
+		                else if current[__CalendarSourceToken] = null then
+		                    List.Contains(ValidMonths, current[MonthUpdate])
+		                else
+		                    Table.RowCount(Table.SelectRows(Metadata, each [__CalendarSourceToken] = current[__CalendarSourceToken] and [monthupdate] = current[MonthUpdate])) > 0
+		        in
+		            not HasMatch),
+		    InvalidContextRaw = List.Sum(InvalidGroups[RowCount]),
+		    InvalidContext = if InvalidContextRaw = null then 0 else InvalidContextRaw,
 		    KnownCountsValid = List.AllTrue(List.Transform(Table.ToRecords(Metadata), (metadata as record) as logical =>
-		        Table.RowCount(Table.SelectRows(WithToken, each [__CalendarSourceToken] = metadata[__CalendarSourceToken])) <= metadata[row_count])),
-		    MonthCountsValid = List.AllTrue(List.Transform(List.Distinct(Metadata[monthupdate]), (month as date) as logical =>
-		        Table.RowCount(Table.SelectRows(WithToken, each [MonthUpdate] = month)) = List.Sum(Table.SelectRows(Metadata, each [monthupdate] = month)[row_count]))),
+		        let
+		            ActualRaw = List.Sum(Table.SelectRows(Grouped, each [__CalendarSourceToken] = metadata[__CalendarSourceToken])[RowCount]),
+		            Actual = if ActualRaw = null then 0 else ActualRaw
+		        in
+		            Actual <= metadata[row_count])),
+		    MonthCountsValid = List.AllTrue(List.Transform(ValidMonths, (month as date) as logical =>
+		        let
+		            ActualRaw = List.Sum(Table.SelectRows(Grouped, each [MonthUpdate] = month)[RowCount]),
+		            Actual = if ActualRaw = null then 0 else ActualRaw,
+		            ExpectedRaw = List.Sum(Table.SelectRows(Metadata, each [monthupdate] = month)[row_count]),
+		            Expected = if ExpectedRaw = null then 0 else ExpectedRaw
+		        in
+		            Actual = Expected)),
 		    CalendarFiles = Table.SelectRows(bundle[Files], each [Name] = "10_XER_CALENDAR.csv"),
 		    CalendarContent = if Table.RowCount(CalendarFiles) = 1 then CalendarFiles{0}[Content] else error Error.Record("XerCsvBundle", "Expected exactly one 10_XER_CALENDAR.csv file.", [BundleId = bundle[BundleId]]),
 		    CalendarRaw = Csv.Document(CalendarContent, [Delimiter = ",", Columns = 2, Encoding = 65001, QuoteStyle = QuoteStyle.Csv, ExtraValues = ExtraValues.Error]),
@@ -1683,7 +1819,7 @@ expression fnXerCsvExcludedTaskKeys =
 		                if List.IsEmpty(FlaggedCodeKeys) then
 		                    {}
 		                else
-		                    List.Buffer(Table.SelectRows(ReadCsv("09_XER_TASKACTV", {"task_id_key", "actv_code_id_key"}), each List.Contains(FlaggedCodeKeys, [actv_code_id_key]))[task_id_key]),
+		                    List.Buffer(List.Distinct(Table.SelectRows(ReadCsv("09_XER_TASKACTV", {"task_id_key", "actv_code_id_key"}), each List.Contains(FlaggedCodeKeys, [actv_code_id_key]))[task_id_key])),
 		            Flagged = Table.FromColumns({FlaggedTaskKeys}, type table [task_id_key = nullable text])
 		        in
 		            Flagged
@@ -1713,14 +1849,22 @@ expression fnXerCsvExcludeFlaggedTasks =
 		                    tableName,
 		                    {}
 		                ),
-		            Excluded = fnXerCsvExcludedTaskKeys(bundle),
 		            Result =
-		                List.Accumulate(
-		                    KeyColumns,
-		                    source,
-		                    (state as table, keyColumn as text) as table =>
-		                        Table.RemoveColumns(Table.NestedJoin(state, {keyColumn}, Excluded, {"task_id_key"}, "DataLakeExcluded", JoinKind.LeftAnti), {"DataLakeExcluded"})
-		                )
+		                if List.IsEmpty(KeyColumns) then
+		                    source
+		                else
+		                    let
+		                        Excluded = fnXerCsvExcludedTaskKeys(bundle)
+		                    in
+		                        if Table.IsEmpty(Excluded) then
+		                            source
+		                        else
+		                            List.Accumulate(
+		                                KeyColumns,
+		                                source,
+		                                (state as table, keyColumn as text) as table =>
+		                                    Table.RemoveColumns(Table.NestedJoin(state, {keyColumn}, Excluded, {"task_id_key"}, "DataLakeExcluded", JoinKind.LeftAnti), {"DataLakeExcluded"})
+		                            )
 		        in
 		            Result
 		in

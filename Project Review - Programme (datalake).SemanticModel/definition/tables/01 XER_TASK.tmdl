@@ -1312,7 +1312,8 @@ table '01 XER_TASK'
 				                {"Baseline Effective_Late_End", type date},
 				                {"Adjusted Baseline Finish", type date},
 				                {"Adjusted Baseline Start", type date}
-				            }
+				            },
+				            "en-NZ"
 				        ),
 				
 				    Renamed = 
@@ -1332,8 +1333,13 @@ table '01 XER_TASK'
 				    AthenaBranch = if XerCsvRouting[HasAthenaProjects] then Table.AddColumn(AthenaFinal, "IsCsvSource", each false, type logical) else Table.AddColumn(Table.SelectColumns(fnXerCsvEmptyTable("01_XER_TASK"), ContractColumns), "IsCsvSource", each false, type logical),
 				    Combined = if XerCsvRouting[IsActive] then Table.Combine({AthenaBranch, fnXerCsvLoadTable("01_XER_TASK")}) else AthenaBranch,
 				    WithProgrammeType = Table.AddColumn(Combined, "ProgrammeType", each
-				        let Parts = Text.Split(Text.Upper(Text.Trim([filename])), "-")
-				        in if List.Count(Parts) > 1 then Text.Trim(Parts{1}) else null, type nullable text),
+				        if [IsCsvSource] then
+				            let KeyParts = Text.Split(Text.Trim([task_id_key]), "::")
+				            in if List.Count(KeyParts) >= 3 then Text.Upper(Text.Trim(KeyParts{2})) else null
+				        else
+				            let Parts = Text.Split(Text.Upper(Text.Trim([filename])), "-")
+				            in if List.Count(Parts) > 1 then Text.Trim(Parts{1}) else null,
+				        type nullable text),
 				    Final = Table.SelectColumns(WithProgrammeType, List.Combine({ModelColumns, {"ProgrammeType"}}))
 				in
 				    Final

@@ -69,7 +69,7 @@ table '02 XER_PROJECT'
 				    ContractColumns = Record.FieldOrDefault(Contract, "ModelColumns", Contract[Columns]),
 				    ModelColumns = List.Combine({ContractColumns, {"IsCsvSource"}}),
 				    AthenaFinal = Table.SelectColumns(CleanProjectCode, ContractColumns),
-				    AthenaBranch = if XerCsvRouting[HasAthenaProjects] then Table.AddColumn(AthenaFinal, "IsCsvSource", each false, type logical) else Table.AddColumn(fnXerCsvEmptyTable("02_XER_PROJECT"), "IsCsvSource", each false, type logical),
+				    AthenaBranch = if XerCsvRouting[HasAthenaProjects] then Table.AddColumn(AthenaFinal, "IsCsvSource", each false, type logical) else Table.AddColumn(Table.SelectColumns(fnXerCsvEmptyTable("02_XER_PROJECT"), ContractColumns), "IsCsvSource", each false, type logical),
 				    Combined = if XerCsvRouting[IsActive] then Table.Combine({AthenaBranch, fnXerCsvLoadTable("02_XER_PROJECT")}) else AthenaBranch,
 				    Final = Table.AddColumn(Table.SelectColumns(Combined, ModelColumns), "ProjectKey", each fnProjectIdentity([ProjectCode]), type nullable text)
 				in

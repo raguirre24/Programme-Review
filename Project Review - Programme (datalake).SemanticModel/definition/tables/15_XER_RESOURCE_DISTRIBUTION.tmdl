@@ -141,17 +141,8 @@ table 15_XER_RESOURCE_DISTRIBUTION
 				    Typed = Table.TransformColumnTypes(Source, {
 				        {"distribution_month", type date},
 				        {"monthly_quantity", type number}
-				    }),
-				    ReplacedUnits = Table.ReplaceValue(     // ← NEW STEP
-				        Typed,
-				        each [unit],
-				        each if [rsrc_type] = "RT_Labor" and [unit] = "unit/time"
-				             then "hours"
-				             else [unit],
-				        Replacer.ReplaceValue,
-				        {"unit"}
-				    ),
-				    SelectedColumns = Table.SelectColumns(ReplacedUnits, {
+				    }, "en-NZ"),
+				    SelectedColumns = Table.SelectColumns(Typed, {
 				        "task_id_key", "rsrc_id_key", "is_actual", "distribution_month",
 				        "rsrc_name", "rsrc_type",
 				        "unit", "monthly_quantity", "ProjectCode"
@@ -161,7 +152,16 @@ table 15_XER_RESOURCE_DISTRIBUTION
 				    AthenaFinal = Table.SelectColumns(SelectedColumns, ContractColumns),
 				    AthenaBranch = if XerCsvRouting[HasAthenaProjects] then Table.AddColumn(AthenaFinal, "IsCsvSource", each false, type logical) else Table.AddColumn(fnXerCsvEmptyTable("15_XER_RESOURCE_DISTRIBUTION"), "IsCsvSource", each false, type logical),
 				    Combined = if XerCsvRouting[IsActive] then Table.Combine({AthenaBranch, fnXerCsvLoadTable("15_XER_RESOURCE_DISTRIBUTION")}) else AthenaBranch,
-				    Final = Table.SelectColumns(Combined, ModelColumns)
+				    ReplacedUnits = Table.ReplaceValue(
+				        Combined,
+				        each [unit],
+				        each if [rsrc_type] = "RT_Labor" and [unit] = "unit/time"
+				             then "hours"
+				             else [unit],
+				        Replacer.ReplaceValue,
+				        {"unit"}
+				    ),
+				    Final = Table.SelectColumns(ReplacedUnits, ModelColumns)
 				in
 				    Final
 
