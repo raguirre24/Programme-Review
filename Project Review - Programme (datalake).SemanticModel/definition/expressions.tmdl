@@ -455,7 +455,8 @@ expression XerCsvTableContracts =
 		        LogicalColumns = {},
 		        IntegerColumns = {"Finish_Variance_Previous_Month", "Variance_Finish_BL", "Variance_Finish_Adjusted_BL", "Planned Not Completed Last Period", "Start_Variance_Previous_Month", "Planned Last Period", "Completed Last Period", "Completed of Planned Last Period"},
 		        NumberColumns = {"total_float", "remaining_duration", "free_float", "Previous Remaining Working Days"},
-		        RequiredColumns = {"status_code", "task_code", "task_type", "id_name", "calendar_id_key", "task_id_key", "monthupdate", "task_name", "data_date", "proj_id_key", "wbs_id_key", "filename", "ProjectCode", "UpdateDate", "ProjectName", "Finish_Variance_Previous_Month", "Driven_DataDate", "Planned Not Completed Last Period", "Start_Variance_Previous_Month", "Planned Last Period", "Completed Last Period", "Completed of Planned Last Period"},
+		        // Cross-snapshot derived comparison columns can legitimately be blank when history is unverifiable.
+		        RequiredColumns = {"status_code", "task_code", "task_type", "id_name", "calendar_id_key", "task_id_key", "monthupdate", "task_name", "data_date", "proj_id_key", "wbs_id_key", "filename", "ProjectCode", "UpdateDate", "ProjectName"},
 		        NamespaceColumns = {"calendar_id_key", "task_id_key", "proj_id_key", "wbs_id_key"},
 		        // P6 exports can legitimately repeat task_code within one snapshot; task_id_key is the snapshot primary key.
 		        UniqueKeys = {{"task_id_key"}},
@@ -601,10 +602,32 @@ expression fnXerCsvValidateRawTokens =
 		            IsDate = (value as any) as logical =>
 		                if IsBlank(value) then true else
 		                let
-		                    token = Text.From(value),
-		                    parsed = try Date.FromText(token, [Format = "yyyy-MM-dd", Culture = "en-NZ"])
+		                    token = Text.Trim(Text.From(value)),
+		                    isIso =
+		                        if Text.Length(token) = 10 and Text.Range(token, 4, 1) = "-" and Text.Range(token, 7, 1) = "-" and IsDigits(Text.Remove(token, {"-"})) then
+		                            let parsed = try Date.FromText(token, [Format = "yyyy-MM-dd", Culture = "en-NZ"])
+		                            in not parsed[HasError] and Date.ToText(parsed[Value], "yyyy-MM-dd", "en-NZ") = token
+		                        else false,
+		                    isNzSlash =
+		                        if not isIso and Text.Contains(token, "/") then
+		                            let
+		                                parts = Text.Split(token, "/"),
+		                                validParts =
+		                                    List.Count(parts) = 3 and
+		                                    Text.Length(parts{0}) >= 1 and Text.Length(parts{0}) <= 2 and
+		                                    Text.Length(parts{1}) >= 1 and Text.Length(parts{1}) <= 2 and
+		                                    Text.Length(parts{2}) = 4 and
+		                                    IsDigits(parts{0}) and IsDigits(parts{1}) and IsDigits(parts{2}),
+		                                parsed =
+		                                    if validParts then
+		                                        try #date(Int64.From(Number.FromText(parts{2}, "en-US")), Int64.From(Number.FromText(parts{1}, "en-US")), Int64.From(Number.FromText(parts{0}, "en-US")))
+		                                    else
+		                                        [HasError = true]
+		                            in
+		                                not parsed[HasError]
+		                        else false
 		                in
-		                    Text.Length(token) = 10 and Text.Range(token, 4, 1) = "-" and Text.Range(token, 7, 1) = "-" and IsDigits(Text.Remove(token, {"-"})) and not parsed[HasError] and Date.ToText(parsed[Value], "yyyy-MM-dd", "en-NZ") = token,
+		                    isIso or isNzSlash,
 		            IsLogical = (value as any) as logical => IsBlank(value) or List.Contains({"true", "false"}, Text.From(value)),
 		            IsInteger = (value as any) as logical =>
 		                if IsBlank(value) then true else
@@ -1168,10 +1191,28 @@ expression fnXerCsvReadBundleTable =
 		                            in
 		                                if IsBlank and IsRequired then error Error.Record("XerCsvData", "A required CSV field is null or blank.", [BundleId = BundleId, Column = columnName])
 		                                else if IsBlank then null
-		                                else if Text.Length(Token) = 10 and Text.Range(Token, 4, 1) = "-" and Text.Range(Token, 7, 1) = "-" then
-		                                    let DateValue = try Date.FromText(Token, [Format = "yyyy-MM-dd", Culture = "en-NZ"])
-		                                    in if not DateValue[HasError] and Date.ToText(DateValue[Value], "yyyy-MM-dd", "en-NZ") = Token then DateValue[Value] else error Error.Record("XerCsvFormat", "Date value must use yyyy-MM-dd.", [BundleId = BundleId, Column = columnName, Value = Token])
-		                                else error Error.Record("XerCsvFormat", "Date value must use yyyy-MM-dd.", [BundleId = BundleId, Column = columnName, Value = Token])
+		                                else if Text.Length(Trimmed) = 10 and Text.Range(Trimmed, 4, 1) = "-" and Text.Range(Trimmed, 7, 1) = "-" then
+		                                    let DateValue = try Date.FromText(Trimmed, [Format = "yyyy-MM-dd", Culture = "en-NZ"])
+		                                    in if not DateValue[HasError] and Date.ToText(DateValue[Value], "yyyy-MM-dd", "en-NZ") = Trimmed then DateValue[Value] else error Error.Record("XerCsvFormat", "Date value must use yyyy-MM-dd or d/MM/yyyy (en-NZ).", [BundleId = BundleId, Column = columnName, Value = Token])
+		                                else if Text.Contains(Trimmed, "/") then
+		                                    let
+		                                        Parts = Text.Split(Trimmed, "/"),
+		                                        ValidParts =
+		                                            List.Count(Parts) = 3 and
+		                                            Text.Length(Parts{0}) >= 1 and Text.Length(Parts{0}) <= 2 and
+		                                            Text.Length(Parts{1}) >= 1 and Text.Length(Parts{1}) <= 2 and
+		                                            Text.Length(Parts{2}) = 4 and
+		                                            Text.Length(Text.Remove(Parts{0}, DigitChars)) = 0 and
+		                                            Text.Length(Text.Remove(Parts{1}, DigitChars)) = 0 and
+		                                            Text.Length(Text.Remove(Parts{2}, DigitChars)) = 0,
+		                                        DateValue =
+		                                            if ValidParts then
+		                                                try #date(Int64.From(Number.FromText(Parts{2}, "en-US")), Int64.From(Number.FromText(Parts{1}, "en-US")), Int64.From(Number.FromText(Parts{0}, "en-US")))
+		                                            else
+		                                                [HasError = true]
+		                                    in
+		                                        if not DateValue[HasError] then DateValue[Value] else error Error.Record("XerCsvFormat", "Date value must use yyyy-MM-dd or d/MM/yyyy (en-NZ).", [BundleId = BundleId, Column = columnName, Value = Token])
+		                                else error Error.Record("XerCsvFormat", "Date value must use yyyy-MM-dd or d/MM/yyyy (en-NZ).", [BundleId = BundleId, Column = columnName, Value = Token])
 		                    else if IsLogicalColumn then
 		                        (cellValue as any) as any =>
 		                            let
@@ -1363,7 +1404,6 @@ expression fnXerCsvConvertValue =
 		            IsNumberColumn = List.Contains(contract[NumberColumns], columnName),
 		            DigitChars = List.Transform({48..57}, each Character.FromNumber(_)),
 		            NumberChars = List.Combine({DigitChars, {"-", "+", ".", "e", "E"}}),
-		            DateValue = if IsBlank then null else try Date.FromText(Token, [Format = "yyyy-MM-dd", Culture = "en-NZ"]),
 		            UnsignedInteger = if IsBlank then "" else if Text.StartsWith(Token, "-") then Text.Range(Token, 1) else Token,
 		            IntegerValid = not IsBlank and Text.Length(UnsignedInteger) > 0 and Text.Length(Text.Remove(UnsignedInteger, DigitChars)) = 0,
 		            NumberValue = if IsBlank then null else try Number.FromText(Token, "en-US"),
@@ -1376,7 +1416,28 @@ expression fnXerCsvConvertValue =
 		                else if IsBlank then
 		                    null
 		                else if IsDateColumn then
-		                    if Text.Length(Token) = 10 and Text.Range(Token, 4, 1) = "-" and Text.Range(Token, 7, 1) = "-" and not DateValue[HasError] and Date.ToText(DateValue[Value], "yyyy-MM-dd", "en-NZ") = Token then DateValue[Value] else error Error.Record("XerCsvFormat", "Date value must use yyyy-MM-dd.", [BundleId = bundle[BundleId], Column = columnName, Value = Token])
+		                    if Text.Length(Trimmed) = 10 and Text.Range(Trimmed, 4, 1) = "-" and Text.Range(Trimmed, 7, 1) = "-" then
+		                        let DateValue = try Date.FromText(Trimmed, [Format = "yyyy-MM-dd", Culture = "en-NZ"])
+		                        in if not DateValue[HasError] and Date.ToText(DateValue[Value], "yyyy-MM-dd", "en-NZ") = Trimmed then DateValue[Value] else error Error.Record("XerCsvFormat", "Date value must use yyyy-MM-dd or d/MM/yyyy (en-NZ).", [BundleId = bundle[BundleId], Column = columnName, Value = Token])
+		                    else if Text.Contains(Trimmed, "/") then
+		                        let
+		                            Parts = Text.Split(Trimmed, "/"),
+		                            ValidParts =
+		                                List.Count(Parts) = 3 and
+		                                Text.Length(Parts{0}) >= 1 and Text.Length(Parts{0}) <= 2 and
+		                                Text.Length(Parts{1}) >= 1 and Text.Length(Parts{1}) <= 2 and
+		                                Text.Length(Parts{2}) = 4 and
+		                                Text.Length(Text.Remove(Parts{0}, DigitChars)) = 0 and
+		                                Text.Length(Text.Remove(Parts{1}, DigitChars)) = 0 and
+		                                Text.Length(Text.Remove(Parts{2}, DigitChars)) = 0,
+		                            DateValue =
+		                                if ValidParts then
+		                                    try #date(Int64.From(Number.FromText(Parts{2}, "en-US")), Int64.From(Number.FromText(Parts{1}, "en-US")), Int64.From(Number.FromText(Parts{0}, "en-US")))
+		                                else
+		                                    [HasError = true]
+		                        in
+		                            if not DateValue[HasError] then DateValue[Value] else error Error.Record("XerCsvFormat", "Date value must use yyyy-MM-dd or d/MM/yyyy (en-NZ).", [BundleId = bundle[BundleId], Column = columnName, Value = Token])
+		                    else error Error.Record("XerCsvFormat", "Date value must use yyyy-MM-dd or d/MM/yyyy (en-NZ).", [BundleId = bundle[BundleId], Column = columnName, Value = Token])
 		                else if IsLogicalColumn then
 		                    if Token = "true" then true else if Token = "false" then false else error Error.Record("XerCsvFormat", "Logical value must be true or false.", [BundleId = bundle[BundleId], Column = columnName, Value = Token])
 		                else if IsIntegerColumn then
