@@ -1,9 +1,9 @@
 # Calendar comparison validation
 
-> **Page merge (23 October 2026)**: the Playground is now the **Simulator** and **Compare** views of the **Resources** page (`4c53a34bba9dcc7f3e8c`, 58 visuals). The former Resources page became its **Histogram** view (the saved view), switched by header view buttons; `scripts/resource_playground/merge_resources_page.py` owns the switch. Earlier sections describe the separate `Resource Calendars` page as it was then.
+> **Page merge (23 October 2026)**: the Playground is the **Simulator** and **Compare** views of the **Resources** page (`4c53a34bba9dcc7f3e8c`, 58 visuals). The former Resources page became its **Histogram** view (the saved view), switched by header view buttons; `scripts/resource_playground/merge_resources_page.py` owns the switch.
 
 > [!NOTE]
-> **Current contract (October 2026 model trim)**: `Resource Scenario Measures` now contains **56 measures** (`48` `Scenario *` + `8` `Comparison *`; `Comparison Selection Summary` and nine scenario audit measures moved to `audit_measures.json`, which the fixture scripts add, including `Scenario Anchor Date` and the 9 `* Display` card wrappers) and `Resource Calendars` (`4c53a34bba9dcc7f3e8c`) contains **50 visuals** (including the 11 shared report header/navigation/guide visuals). Both `verify_integration.py` and `verify_comparison_integration.py` validate this 66-measure / 50-visual contract. The notes below describe the 17 October 2026 comparison fixture (`resource-playground-comparison-20261017`).
+> **Current contract**: `Resource Scenario Measures` contains **56 measures** (`48` `Scenario *` + `8` `Comparison *`; `Comparison Selection Summary` and nine scenario audit measures live in `audit_measures.json`, which the fixture scripts add through `FixtureAuditMeasures.ps1`), anchored on `Scenario Anchor Date` and returning `"—"` via the 9 `* Display` card wrappers when unavailable. The **`Resources`** page (`4c53a34bba9dcc7f3e8c`) contains **58 visuals** across the Histogram, Simulator, and Compare views. Both `verify_integration.py` and `verify_comparison_integration.py` validate this **56-measure / 58-visual** contract. The notes below describe the 17 October 2026 comparison fixture (`resource-playground-comparison-20261017`); earlier September fixture guides were retired and are preserved in Git history.
 
 The comparison fixture is separate from the historical September fixtures. It
 copies the final production scenario TMDL and supplies only synthetic calendar,
@@ -30,9 +30,9 @@ python -B scripts/resource_playground/verify_integration.py
 python -B scripts/resource_playground/verify_comparison_integration.py
 ```
 
-The final check compares all 48 original measure expressions with Git HEAD,
-requires exactly eight named comparison measures and verifies the report's
-selector, legend, guarded identity tooltip, summary fields, view bookmarks, Reset and interactions. It
+The final check validates the scenario measures, requires the eight comparison
+measures, and verifies the report's selector, legend, guarded identity tooltip,
+summary fields, Histogram/Simulator/Compare view bookmarks, Reset and interactions. It
 does not execute DAX. `validation-runtime.ps1` adds Microsoft TOM round-trip,
 M syntax and report-authoring checks; provide a complete pre-change report
 folder using `-BaselineReportRoot` to distinguish existing report diagnostics.
@@ -67,7 +67,7 @@ P1` case as that role; the fixture policy does not prove production email/RLS
 matching or Service identity behaviour. Verify final source-expression parity
 after processing and retain both failed diagnostic runs and accepted results.
 
-Native acceptance is separate: switch Single/Compare; set and clear calendar
+Native acceptance is separate: switch Histogram/Simulator/Compare; set and clear calendar
 subsets; switch Week/Month; inspect and clear a summary row; change project/update;
 confirm independent errors; exercise Reset; inspect Focus Mode, saved/reopened
 state, keyboard and display scaling; and check representative real source

@@ -83,8 +83,9 @@ MyReport.Report/
 1. **TMDL Editing Rules**:
    - Preserve tab-based indentation, `lineageTag` GUIDs, relationship IDs, and property casing in `Project Review - Programme (datalake).SemanticModel/definition/`.
    - When adding or modifying DAX expressions that contain multiline formulas or special characters in TMDL, ensure proper indentation and never attach both `formatString` and `formatStringDefinition` to the same measure.
-2. **Draft-Only Code Generators**:
+2. **Draft-Only & Page-Owning Code Generators**:
    - The generators in `scripts/resource_playground/` (`generate_scaffold.py`, `generate_measures.py`, `generate_page.py`) must **only** be run with `--output-dir <temp_dir>` to produce review drafts; never overwrite deployed `.SemanticModel` or `.Report` files directly from a generator.
+   - Use the dedicated page/chrome/theme generators rather than hand-editing generated artifacts: `merge_resources_page.py` (Resources view switch), `merge_analysis_page.py` (Analysis view switch), `generate_stretch_view.py` (Calendar Delay view), `build_cross_wbs_page.py` (Cross-WBS Analysis page), `apply_tab_navigator.py` (top tab navigator & 4 px rule), `build_pr_themes.py` (3 ACCIONA DCS theme JSONs), `apply_pr_chrome.py` (header/Home/Project Picker/drill-through chrome), and `restyle_pr_visuals.py` (body visual styling).
    - For `Schedule Metric Guide`, update `scripts/schedule_metrics/metric_guide.json` and run `python scripts/schedule_metrics/build_metric_guide.py --content-only` so existing page bookmarks, filters, and layout are preserved.
 3. **Mandatory Verification Before Completion**:
    - Run `git status --short` before and after making edits, and `git diff --check` to catch whitespace errors.
@@ -94,5 +95,13 @@ MyReport.Report/
      - `python scripts/resource_playground/verify_rule_calculations.py`
      - `python scripts/resource_playground/verify_integration.py`
      - `python scripts/resource_playground/verify_comparison_integration.py`
-   - Remember that `expressions.tmdl` commits a reduced `SelectedProjects` subset for Desktop development, while Power BI Service parameters are set to `SelectedProjects = "ALL"` after publishing to load all projects.
+     - `python scripts/analysis_page/validate_analysis_page.py`
+     - `python scripts/calendar_analysis/validate_calendar_analysis.py`
+     - `python scripts/calendar_analysis/validate_calendar_stretch.py`
+     - `python scripts/cross_wbs/build_cross_wbs_page.py --check`
+     - `python scripts/cross_wbs/validate_cross_wbs.py`
+     - `python scripts/rls/validate_rls.py`
+     - `python scripts/navigation/apply_tab_navigator.py --check`
+     - `python scripts/verify_pr_restyle.py`
+   - Remember that `expressions.tmdl` commits reduced Desktop development parameters (`SelectedProjects` currently `"C5001, C6036"` in the working tree / `"C5001, C6036, CNZ01"` in `HEAD`, `LatestUpdateCount = "3"`), while Power BI Service runs `SelectedProjects = "ALL"` and `LatestUpdateCount = "8"` to load the full portfolio within the Pro 1 GB limit.
    - Update `ARCHITECTURE.md` whenever any table, column, measure, parameter, page, visual, or script is added, removed, or re-architected, and remind the user to reopen Power BI Desktop after TMDL/PBIR edits.

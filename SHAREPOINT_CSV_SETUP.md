@@ -75,7 +75,7 @@ The `::` delimiter is required because this report's WBS hierarchy uses DAX `PAT
 
 The manifest and CSV `ProjectCode` retain the full trimmed, uppercase business name, including punctuation and Unicode. The parser encodes other characters as uppercase UTF-8 percent bytes, including literal `%`, while ASCII letters, digits, `_`, `-` and spaces remain readable. For example, `QAC000623-01-02` remains unchanged and `A/B` becomes `A%2FB`. Keys always use this full encoded component. If the encoded component exceeds 100 characters, project folders, bundle names and canonical XER filenames use `~` followed by the uppercase SHA-256 of the normalised UTF-8 project code. Do not shorten the key component. Copy generated names exactly; a literal percent sequence is part of the folder name.
 
-Schema `5.0` requires the current 19-column manifest and exact ordered headers in all eleven CSV files. Table `06_XER_PREDECESSOR` includes `free_float_status`, `free_float_basis` and `free_float_reason` immediately after `free_float`. The report imports those explanations and preserves unresolved numeric float as null. The explanation fields remain null for Athena data that does not provide them.
+Schema `5.0` requires the current 19-column manifest and exact ordered headers in all eleven CSV files (`01_XER_TASK.csv` includes `cstr_date` immediately after `cstr_type`, for **48** CSV columns, of which **42** are loaded via `ModelColumns`; date cells accept ISO `yyyy-MM-dd` or strict day-first `d/MM/yyyy` via `fnXerCsvConvertValue`). Table `06_XER_PREDECESSOR` includes `free_float_status`, `free_float_basis` and `free_float_reason` immediately after `free_float` in the CSV file contract (`Columns`) for parser and loader validation, while `ModelColumns` drops those three columns (plus `task_pred_id_key` and `ProjectCode`) from the imported model table to reduce memory.
 
 ### The short answer: which files share a folder?
 
@@ -305,7 +305,7 @@ SharePoint Online ordinarily does not need an on-premises gateway when the Servi
 
 ### Switching `XerCsvEnabled` from `false` to `true` after publication
 
-Publishing with `XerCsvEnabled = false` and later switching `XerCsvEnabled = true` in Power BI Service works without republishing **only when all four prerequisites below are configured first** (none of them are exercised while `XerCsvEnabled = false`, because `Logos` hits SharePoint alone and the eleven XER tables hit Athena alone):
+Publishing with `XerCsvEnabled = false` and later switching `XerCsvEnabled = true` in Power BI Service works without republishing **only when all four prerequisites below are configured first** (none of them are exercised while `XerCsvEnabled = false`, because `Logos` remains a SharePoint-backed table in the model — though report visuals now embed static `ACCIONA_Logo.png` rather than binding `Logos` — and the eleven XER tables hit Athena alone):
 
 1. **Gateway cloud-source mashup**: Once `XerCsvEnabled = true`, all eleven XER tables combine gateway-backed Athena (`AthenaDB`) with SharePoint Online inside the same query. Enable *"Allow user's cloud data sources to refresh through this gateway cluster"* on the Athena gateway cluster and map the SharePoint connection under **Gateway and cloud connections**.
 2. **Matching privacy levels (`Organizational`)**: Desktop's `fastCombine` does not apply in the Service. Set both the Athena and SharePoint connections to `Organizational` to prevent `Formula.Firewall` failures.
@@ -316,7 +316,7 @@ Microsoft documents the Service settings in [Configure scheduled refresh](https:
 
 ### Verify Service refresh performance
 
-Use the same capacity, parameter values, selected bundles, credentials and a comparable refresh window for every control. Run each control twice and compare medians: CSV disabled, the active legacy schema v1/v2 compatibility path, and new schema v3 bundles. Where enhanced transactional refresh is available, test `maxParallelism` 6, 3 and 2.
+Use the same capacity, parameter values, selected bundles, credentials and a comparable refresh window for every control. Run each control twice and compare medians: CSV disabled, schema `5.0` CSV-only loading, and mixed Athena/CSV ownership. Where enhanced transactional refresh is available, test `maxParallelism` 6, 3 and 2.
 
 Capture wall duration, cumulative external-query time, total and M-engine CPU, total and M-engine peak memory, effective parallelism, VertiPaq rows, capacity throttling, data-source connection throttling and Athena query history. External-query time is cumulative across concurrent requests and can be greater than wall duration.
 
@@ -355,7 +355,7 @@ The loader selects the manifest-bearing folder with the newest timestamp in its 
 ### Roll back
 
 1. Move the newest bundle from `Active/<PROJECT_CODE>` to `Archive/<PROJECT_CODE>`.
-2. Move the required preceding validated schema v1, v2 or v3 bundle from `Archive/<PROJECT_CODE>` back to `Active/<PROJECT_CODE>`. If it was deliberately retained in `Active`, confirm it is still present instead.
+2. Move the required preceding validated schema `5.0` bundle from `Archive/<PROJECT_CODE>` back to `Active/<PROJECT_CODE>`. If it was deliberately retained in `Active`, confirm it is still present instead.
 3. Refresh the semantic model. The restored bundle will be selected automatically.
 
 ### Emergency disable
@@ -387,7 +387,7 @@ Set `XerCsvEnabled = false` and refresh. This disables all CSV routing and retur
 | Projects remain under their old source after changing `XerCsvProjectCodes` | An object-only or non-transactional partial refresh was used | Run standard whole-model **Refresh now** or enhanced `type=full`, `commitMode=transactional` with no `objects` |
 | Direct PBIP publication loops or targets an old item | The normal project contains a stale local Service binding | Close Desktop and clear the report and semantic-model `.pbi/localSettings.json` files once, then reopen the normal PBIP |
 | Desktop does not offer the expected same-name replacement | Destination names do not match, duplicates exist, permissions are insufficient, or republishing is blocked by tenant policy | Cancel publication; confirm exactly one same-name report/model pair, access and tenant settings before retrying |
-| A required parameter is missing after publication | An older package was published | Open the current normal PBIP, confirm all eight parameters, refresh, save and publish again |
+| A required parameter is missing after publication | An older package was published | Open the current normal PBIP, confirm all ten parameters, refresh, save and publish again |
 | New bundle is not selected | Manifest not uploaded or its `bundle_id` timestamp is older | Validate the folder name and selected programme type; upload the manifest last and do not rename the bundle |
 | A newer bundle folder is selected but refresh fails | Its selected manifest or twelve-file envelope is invalid | Move that newest bundle to `Archive/<PROJECT_CODE>` or regenerate it; the loader intentionally does not hide the failure by choosing older data |
 | Refresh peak memory remains high | Excessive parallelism or model processing still dominates | Run the matched `maxParallelism` 6/3/2 experiment; do not add buffering around large CSV tables |
@@ -430,13 +430,15 @@ Athena-owned files also require a matching nonblank project name in `dbo_project
 
 ## Detailed calendar table 11
 
-Schema 5.0 adds `11_XER_CALENDAR_DETAILED.csv` to the complete bundle: eleven numbered CSVs plus the manifest, with eleven manifest rows per source. The report table is `11 XER_CALENDAR_DETAILED`; its Athena source is `11_xer_calendar_detailed`, through the same `fnAthenaSource` / `kept_filenames` scope and whole-project ownership rules as the other tables.
+Schema 5.0 adds `11_XER_CALENDAR_DETAILED.csv` to the complete bundle: eleven numbered CSVs plus the manifest, with eleven manifest rows per source. The report table is `11 XER_CALENDAR_DETAILED`. Its Athena source is `11_xer_calendar_detailed` through its own `Value.NativeQuery` (applying the per-file dated-exception alignment vote, rather than `fnAthenaSource`), using the same `AthenaScopeSql` / `kept_filenames` scope and whole-project ownership rules as the other tables. CSV bundles apply the same alignment vote per bundle in M (`fnXerCalendarDetectExceptionShift` and `fnXerCalendarApplyExceptionShift`).
 
-The exact ordered business columns are:
+The exact ordered CSV contract columns (`Columns`) are:
 
 ```text
 clndr_name,clndr_type,date,day_of_week,working_day,work_hours,exception_type,clndr_id_key,MonthUpdate,day_of_week_num,working_day_int
 ```
+
+`clndr_type` and `day_of_week` remain in the CSV file contract for parser and loader validation, while `ModelColumns` omits them from the imported `11 XER_CALENDAR_DETAILED` table to save model memory.
 
 This is calendar rules and overrides, **not** a dense date table: each calendar has seven undated weekday rules, followed by dated exceptions and, where applicable, undated invalid-exception markers. Repeated calendar keys are expected. Do not deduplicate by calendar or mark this as a date table. `working_day` stays nullable Y/N text; `date`, hours and integer flags remain nullable. Unknown is not zero. These report changes do not recalculate calendar hours or relationship/resource results.
 

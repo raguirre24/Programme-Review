@@ -6,7 +6,7 @@ expression SharePointSite = "https://accionaau-my.sharepoint.com/personal/ricard
 
 	annotation PBI_ResultType = Text
 
-expression SelectedProjects = "C5001, C6036, CNZ01" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+expression SelectedProjects = "C5001, C6036" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
 	lineageTag: a1b2c3d4-5e6f-7a8b-9c0d-ef1234567890
 	queryGroup: Database
 
@@ -258,7 +258,7 @@ expression AthenaScopeSql =
 
 	annotation PBI_ResultType = Text
 
-expression XerCsvEnabled = true meta [IsParameterQuery=true, Type="Logical", IsParameterQueryRequired=true]
+expression XerCsvEnabled = false meta [IsParameterQuery=true, Type="Logical", IsParameterQueryRequired=true]
 	lineageTag: 1553888a-a615-4930-b8a4-9c6d618fcfd8
 	queryGroup: XER
 
@@ -266,7 +266,7 @@ expression XerCsvEnabled = true meta [IsParameterQuery=true, Type="Logical", IsP
 
 	annotation PBI_ResultType = Logical
 
-expression XerCsvProjectCodes = "CNZ01" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+expression XerCsvProjectCodes = "FALSE" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
 	lineageTag: af3f4c0a-0ad6-40ef-ac87-568eb549a5ff
 	queryGroup: XER
 
@@ -1494,8 +1494,6 @@ expression ExcludedProjects = null meta [IsParameterQuery=true, Type="Text", IsP
 	queryGroup: Database
 
 	annotation PBI_NavigationStepName = Navigation
-
-	annotation PBI_ResultType = Text
 
 expression ProjectExclusionList =
 		let

@@ -40,12 +40,24 @@ table dbo_project
 		queryGroup: Database
 		source =
 				let
+				    Sql =
+				        Text.Combine(
+				            {
+				                "SELECT ""projectno"", ""projectname"", ""state""",
+				                "FROM (",
+				                "    SELECT",
+				                "        NULLIF(UPPER(REGEXP_REPLACE(TRIM(""projectno""), ' +', ' ')), '') AS ""projectno"",",
+				                "        NULLIF(TRIM(""projectname""), '') AS ""projectname"",",
+				                "        NULLIF(UPPER(TRIM(""state"")), '') AS ""state""",
+				                "    FROM prod_projectcontrols_linkedsitereports.""dbo_project""",
+				                ") AS p",
+				                "WHERE REGEXP_LIKE(""projectno"", '^[CJ]')"
+				            },
+				            "#(lf)"
+				        ),
+				
 				    Source =
-				        Value.NativeQuery(
-				            AthenaDB,
-				            "SELECT NULLIF(UPPER(REGEXP_REPLACE(TRIM(""projectno""), ' +', ' ')), '') AS ""projectno"", NULLIF(TRIM(""projectname""), '') AS ""projectname"", NULLIF(UPPER(TRIM(""state"")), '') AS ""state"" FROM prod_projectcontrols_linkedsitereports.""dbo_project""",
-				            null
-				        )
+				        Value.NativeQuery(AthenaDB, Sql, null)
 				in
 				    Source
 
@@ -53,5 +65,5 @@ table dbo_project
 
 	annotation PBI_NavigationStepName = Navigation
 
-	annotation PBI_ResultType = Table
+	annotation PBI_ResultType = Exception
 

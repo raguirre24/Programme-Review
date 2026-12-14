@@ -5,9 +5,9 @@ model. They do not refresh sources, save Desktop edits, deploy a model, or call
 `SaveChanges`. Candidate runtime checks use XMLA `Statement` queries with
 `DEFINE MEASURE` overrides to evaluate proposed expressions without changing the
 open model. Direct-loaded checks omit those overrides and validate the measures
-actually running in Desktop. See [DISPLAY-VALIDATION.md](DISPLAY-VALIDATION.md)
-for the historical native visual results and cutoff fix. Current Date alignment
-removal scope and checks are recorded in [REMOVAL-VALIDATION.md](REMOVAL-VALIDATION.md).
+actually running in Desktop. See [IMPLEMENTATION.md](IMPLEMENTATION.md) for the
+current metric definitions, populations, scoring rules, and 10-route drill-through
+scope (earlier 9 October 2026 validation logs are retained in Git history).
 
 From the repository root:
 

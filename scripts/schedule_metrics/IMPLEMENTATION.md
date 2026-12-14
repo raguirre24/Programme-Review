@@ -241,7 +241,10 @@ whether they completed, were deleted or were renumbered.
 ## Validation limits and 10-route scored drill-through scope
 
 `Is Unscheduled = false` is placed at the page level on the 9 operational
-visible pages (and the four Summary bookmark captures) and omitted on `Home`,
+visible pages (and the two Summary bookmark captures: `Show Monthly`
+`b34c0f54772d7192cb76` and `Show Baseline` `b84be06ab571056d3338`; the two
+Summary Project Menu bookmarks use `applyOnlyToTargetVisuals: true` and do not
+capture page filters) and omitted on `Home`,
 `Sched. Metrics` and all 10 hidden drill-through pages so schedule-health checks
 and their activity detail lists evaluate the same population, including
 unscheduled work. `Sched. Metrics` keeps only an Activity/Milestone page filter

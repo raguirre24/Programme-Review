@@ -14,7 +14,7 @@ Corrected implementation snapshot: 2026-09-07, with flexible project naming, Ten
 | Original filename uniqueness | Repeated filenames/paths/hashes are valid in one ordered batch | Duplicate input filenames rejected | Repeated filenames, paths, hashes and native IDs across stages are valid |
 | Source occurrence identity | Immutable per-occurrence token, separate from public namespace and original filename | Shared parser occurrence tokens; governed snapshot filenames remain distinct | Stable ordered internal source token; never key input collections by filename/path/hash |
 | Boolean output | Usually 0/1 fields; raw XER flags also exist | Contract booleans `true` / `false` | Contract booleans `true` / `false` |
-| Date output | Raw source dates and derived formats coexist | Fixed date fields `yyyy-MM-dd` | Fixed date fields `yyyy-MM-dd` |
+| Date output | Raw source dates and derived formats coexist | Fixed date fields `yyyy-MM-dd` (this report's Power Query loader also accepts strict day-first `d/MM/yyyy` per `0f22ff8`) | Fixed date fields `yyyy-MM-dd` |
 | Table 10 | Raw CALENDAR plus keys/metadata | Key and name only | Key and name only |
 | Table 11 | Weekday rules and dated exceptions, native calendar ID/provenance | Same rules/exceptions; eleven fixed columns and governed keys | Same eleven fixed columns and governed stage keys |
 | Table 15 grain | Assignment x actual/remaining x month | Assignment x actual/remaining x month | Task x resource x actual/remaining x month within stage/project |
@@ -59,10 +59,10 @@ Numbered review-table dates are date-only. They cannot reconstruct intraday rela
 
 ## Exact Programme Review headers
 
-01_XER_TASK (47):
+01_XER_TASK (48 — includes `cstr_date`; 42 loaded via `ModelColumns`, dropping `id_name`, `Driven_DataDate`, `PreviousDataDate`, `Previous Remaining Working Days`, `Adjusted Baseline Source Month`, and `Adjusted Baseline Source`):
 
 ```text
-status_code,task_code,total_float,task_type,id_name,early_start_date,calendar_id_key,task_id_key,driving_path_flag,remaining_duration,early_end_date,monthupdate,task_name,data_date,act_end_date,Finish,proj_id_key,wbs_id_key,free_float,cstr_type,Start,filename,late_end_date,ProjectCode,UpdateDate,ProjectName,Finish_Variance_Previous_Month,Driven_DataDate,Variance_Finish_BL,Variance_Finish_Adjusted_BL,Baseline Finish,Baseline Start,Previous Month Start,Previous Month Finish,Planned Not Completed Last Period,Start_Variance_Previous_Month,PreviousDataDate,Previous Remaining Working Days,Planned Last Period,Completed Last Period,Completed of Planned Last Period,Baseline Effective_Early_End,Baseline Effective_Late_End,Adjusted Baseline Finish,Adjusted Baseline Start,Adjusted Baseline Source Month,Adjusted Baseline Source
+status_code,task_code,total_float,task_type,id_name,early_start_date,calendar_id_key,task_id_key,driving_path_flag,remaining_duration,early_end_date,monthupdate,task_name,data_date,act_end_date,Finish,proj_id_key,wbs_id_key,free_float,cstr_type,cstr_date,Start,filename,late_end_date,ProjectCode,UpdateDate,ProjectName,Finish_Variance_Previous_Month,Driven_DataDate,Variance_Finish_BL,Variance_Finish_Adjusted_BL,Baseline Finish,Baseline Start,Previous Month Start,Previous Month Finish,Planned Not Completed Last Period,Start_Variance_Previous_Month,PreviousDataDate,Previous Remaining Working Days,Planned Last Period,Completed Last Period,Completed of Planned Last Period,Baseline Effective_Early_End,Baseline Effective_Late_End,Adjusted Baseline Finish,Adjusted Baseline Start,Adjusted Baseline Source Month,Adjusted Baseline Source
 ```
 
 02_XER_PROJECT:
@@ -73,10 +73,10 @@ last_recalc_date,proj_id_key,monthupdate,ProjectCode
 
 ## Exact Tender Review headers
 
-01_XER_TASK (27):
+01_XER_TASK (28):
 
 ```text
-status_code,task_code,total_float,task_type,id_name,early_start_date,calendar_id_key,task_id_key,driving_path_flag,remaining_duration,early_end_date,monthupdate,status_date,task_name,data_date,act_end_date,Finish,proj_id_key,wbs_id_key,free_float,cstr_type,Start,filename,late_end_date,ProjectCode,UpdateDate,ProjectName
+status_code,task_code,total_float,task_type,id_name,early_start_date,calendar_id_key,task_id_key,driving_path_flag,remaining_duration,early_end_date,monthupdate,status_date,task_name,data_date,act_end_date,Finish,proj_id_key,wbs_id_key,free_float,cstr_type,cstr_date,Start,filename,late_end_date,ProjectCode,UpdateDate,ProjectName
 ```
 
 02_XER_PROJECT:
@@ -89,7 +89,7 @@ last_recalc_date,proj_id_key,monthupdate,ProjectCode,add_date,state,region,tende
 
 ```text
 03_XER_PROJWBS:
-wbs_name,wbs_id_key,parent_wbs_id_key,seq_num,proj_node_flag,ProjectCode
+wbs_name,wbs_id_key,parent_wbs_id_key,ProjectCode
 
 06_XER_PREDECESSOR:
 task_id_key,pred_type,predecessor_status_code,task_type,predecessor_task_type,lag,start,finish,predecessor_start,predecessor_finish,free_float,free_float_status,free_float_basis,free_float_reason,pred_task_id_key,status_code,total_float,task_pred_id_key,ProjectCode

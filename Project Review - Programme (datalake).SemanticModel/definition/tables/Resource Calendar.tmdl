@@ -14,7 +14,7 @@ table 'Resource Calendar'
 
 	partition 'Resource Calendar' = calculated
 		mode: import
-		source = ```
+		source =
 				
 				VAR CurrentMinDate =
 				    MIN ( '15_XER_RESOURCE_DISTRIBUTION'[distribution_month] )
@@ -36,19 +36,22 @@ table 'Resource Calendar'
 				        BaselineMaxDate,
 				        IF ( ISBLANK ( BaselineMaxDate ), CurrentMaxDate, MAX ( CurrentMaxDate, BaselineMaxDate ) )
 				    )
+				VAR HasDates =
+				    NOT ISBLANK ( MinDate ) && NOT ISBLANK ( MaxDate ) && MinDate <= MaxDate
+				VAR SafeMinDate =
+				    IF ( HasDates, MinDate, DATE ( 1900, 1, 1 ) )
+				VAR SafeMaxDate =
+				    IF ( HasDates, MaxDate, DATE ( 1900, 1, 1 ) )
 				RETURN
-				IF (
-				    ISBLANK ( MinDate ) || ISBLANK ( MaxDate ),
-				    FILTER ( ROW ( "Month", DATE ( 1900, 1, 1 ) ), FALSE () ),
+				FILTER (
 				    DISTINCT (
 				        SELECTCOLUMNS (
-				            CALENDAR ( MinDate, MaxDate ),
+				            CALENDAR ( SafeMinDate, SafeMaxDate ),
 				            "Month", DATE ( YEAR ( [Date] ), MONTH ( [Date] ), 1 )
 				        )
-				    )
+				    ),
+				    HasDates
 				)
-				
-				```
 
 	annotation PBI_Id = fe85f5eb663742e6a5d3ddc73cbdd0bc
 

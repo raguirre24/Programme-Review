@@ -62,6 +62,7 @@ C: dict[str, str] = {
     "crimson_deep": "#991B1B",
     "soft_tint": "#FCE8EA",
     "crimson_mid_tint": "#F5C2C7",
+    "crimson_soft": "#E35D67",
     "emerald": "#15803D",
     "emerald_tint": "#ECFDF5",
     "emerald_soft": "#DCFCE7",
@@ -688,7 +689,7 @@ def restyle_card_visual(vj: dict[str, Any], page_id: str) -> None:
             ("<1_Month", C["amber_tint"], C["amber_dark"]),
             ("<3_Month", C["soft_tint"], C["crimson_deep"]),
             ("<6_Month", C["crimson_mid_tint"], C["crimson_deep"]),
-            (">6_Month", C["crimson"], C["white"]),
+            (">6_Month", C["crimson_soft"], C["white"]),
         ]
         fill_entries: list[dict[str, Any]] = [
             {"properties": {"show": lit_bool(True), "fillColor": solid_color(C["card_bg"])}, "selector": {"id": "default"}}

@@ -97,7 +97,7 @@ Fixes, in order of preference:
 ## This workspace: Power Query (M) Conventions & Guardrails
 
 1. **Never Buffer SharePoint CSV Tables or Binaries**:
-   - In `expressions.tmdl` (`fnXerCsvReadBundleTable`), each of the 11 imported XER tables streams only its own CSV file and validates row counts against the small manifest. **Do not add `Table.Buffer` or large-file `Binary.Buffer`** to the 11 table queries — doing so spikes concurrent M-engine memory past the 0.938 GiB budget during parallel refresh. (`Binary.Buffer` is permitted only on the tiny `XER_CSV_MANIFEST.csv`).
+   - In `expressions.tmdl` (`fnXerCsvReadBundleTable`), each of the 11 imported XER tables streams only its own CSV file and validates row counts against the small manifest. **Do not add `Table.Buffer` or large-file `Binary.Buffer`** to the 11 table queries — doing so spikes concurrent M-engine memory past the 0.938 GiB budget during parallel refresh. (`Binary.Buffer` and `Table.Buffer` are permitted only on the tiny `XER_CSV_MANIFEST.csv`, per-bundle snapshot-tag/filename lists, Table 11's grouped count summary, and small excluded-task key lists.)
 2. **Compact Key Delimiter (`::`, Never `|`)**:
    - SharePoint CSV schema `5.0` keys use `CSV::<project_code>::<programme_type>::<snapshot_tag>::<native_id>`. Never rewrite or generate keys with `|` because `03 XER_PROJWBS` uses DAX `PATH()`, which reserves `|` as its hierarchy separator.
 3. **`IsCsvSource` Column Contract**:
@@ -105,5 +105,10 @@ Fixes, in order of preference:
 4. **Short-Circuit When CSV Disabled or All-CSV**:
    - When `XerCsvEnabled = false` or `XerCsvProjectCodes` is blank, the CSV branch returns a typed empty table without calling `SharePoint.Contents`.
    - Conversely, when `SelectedProjects` is a finite list that is 100% covered by `XerCsvRouting`, the Athena branch returns a typed empty table without opening `AthenaDB`.
-5. **Testing SQL Inside M Expressions**:
-   - After any edit to `AthenaScopeSql` in `expressions.tmdl` or the native SQL in `01 XER_TASK.tmdl` or `11 XER_CALENDAR_DETAILED.tmdl`, run `python scripts/test_prefilter.py`.
+5. **Data Lake Exclusions, Table 11 Alignment, Date Parsing & Duplicate-Key Handling**:
+   - Activities coded `GBL-Exclude From Data Lake Reporting` = `Yes` are removed per snapshot at load via `AthenaExcludedTasksSql` (Athena; never inside TASK's history CTEs) and `fnXerCsvExcludeFlaggedTasks` (CSV).
+   - `11 XER_CALENDAR_DETAILED` realigns dated exceptions at load via its own Athena `Value.NativeQuery` vote and M helpers `fnXerCalendarDetectExceptionShift` / `fnXerCalendarApplyExceptionShift` (the shift column is never loaded).
+   - `fnXerCsvConvertValue` accepts both ISO `yyyy-MM-dd` and strict day-first `d/MM/yyyy` dates (`0f22ff8`). `06_XER_PREDECESSOR` and `09_XER_TASKACTV` set `UniqueKeys = {}` in `XerCsvTableContracts` to avoid multi-million-row M distinct hash sets (duplicate-key checks stay in the parser).
+   - Governance SQL (working tree): `dbo_project.tmdl` filters `WHERE REGEXP_LIKE("projectno", '^[CJ]')`; `dbo_userpermission.tmdl` queries `prod_projectcontrols_linkedsitereports."dbo_userpermission_anz"` filtered to `WHERE u.projectno IS NULL OR REGEXP_LIKE(u.projectno, '^[CJ]')`.
+6. **Testing SQL Inside M Expressions**:
+   - After any edit to `AthenaScopeSql`, `AthenaExcludedTasksSql`, `dbo_project`, `dbo_userpermission`, `01 XER_TASK.tmdl`, or `11 XER_CALENDAR_DETAILED.tmdl`, run `python scripts/test_prefilter.py` (and `python scripts/rls/validate_rls.py` for governance/RLS edits).
