@@ -49,26 +49,6 @@ table '01 XER_TASK'
 
 		annotation SummarizationSetBy = Automatic
 
-	column CriticalStatus =
-			
-			VAR TaskStatus = TRIM(UPPER('01 XER_TASK'[status_code]))
-			VAR FloatValue = '01 XER_TASK'[total_float]
-			RETURN
-			    IF(
-			        TaskStatus <> "COMPLETE" && NOT ISBLANK(FloatValue),
-			        SWITCH(
-			            TRUE(),
-			            FloatValue <= 0, "Critical",
-			            FloatValue > 0 && FloatValue <= 10, "Near Critical",
-			            "Non-Critical"
-			        ),
-			        BLANK()
-			    )
-		lineageTag: d8c504df-6a4d-49ad-9b83-1c8b123677b6
-		summarizeBy: none
-
-		annotation SummarizationSetBy = Automatic
-
 	column FinishDateCategory = ```
 			
 			IF(
@@ -1087,6 +1067,24 @@ table '01 XER_TASK'
 		isHidden
 		displayFolder: Schedule Quality
 		lineageTag: 82ccd3df-d52c-5d0c-bfec-0f416fea8f06
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Whole-day float key for the viewer-defined Near Critical threshold: -1 when Complete or Total Float is blank, 0 when Total Float <= 0 (Critical), otherwise CEILING(Total Float) capped at 61. For a whole-day threshold T, Total Float <= T exactly when CEILING(Total Float) <= T. 'Critical Status Threshold' maps each bucket to Critical / Near Critical / Non-Critical for every threshold.
+	column 'Float Bucket' =
+			VAR TaskStatus = TRIM ( UPPER ( '01 XER_TASK'[status_code] ) )
+			VAR FloatValue = '01 XER_TASK'[total_float]
+			RETURN
+			    IF (
+			        TaskStatus <> "COMPLETE" && NOT ISBLANK ( FloatValue ),
+			        IF ( FloatValue <= 0, 0, MIN ( CONVERT ( CEILING ( FloatValue, 1 ), INTEGER ), 61 ) ),
+			        -1
+			    )
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 5c2826da-4e02-4baf-9b43-87f5fd316da8
 		summarizeBy: none
 
 		annotation SummarizationSetBy = Automatic

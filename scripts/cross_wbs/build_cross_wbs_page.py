@@ -5,7 +5,7 @@ and project-menu bookmark scoping for 'Cross-WBS Analysis':
   - Cleans the hidden Project Menu backdrop ('f7d730a81623609efa7f') and aligns the header UpdateDate dropdown
     ('20a217eb520400e1b9b8') while preserving its syncGroup and 'Update Has Visible Tasks' = 1L RLS filter.
   - Builds the 4 titled filter-bar slicers (y = 132, h = 52): Link Scope, Successor Status, Successor Criticality,
-    and Driving Relationship.
+    and Driving Relationship, plus the Near Critical threshold dropdown (synced with the Programme page copy).
   - Builds the 4 portfolio-safe KPI cards (y = 192, h = 66): Handoff Links & WBS Interfaces, Driving Links & Share,
     Critical & Zero-Free-Float Handoffs, and Unique Predecessors & Unique Successors.
   - Builds the WBS Interface Summary table, Risk-Coloured WBS-to-WBS Matrix + Cell Colour Legend, Top 15 WBS Handoff
@@ -45,6 +45,8 @@ SCHEMA = "https://developer.microsoft.com/json-schemas/fabric/item/report/defini
 PAGE = "eb4b0a43085cad901574"
 PAGE_NAME = "Cross-WBS Analysis"
 CALENDAR_PAGE = "ca1da4a175154c398f01"
+PROGRAMME_PAGE = "90b784e28b9f50741b0b"
+PROGRAMME_THRESHOLD_SLICER = "nc01thrslc0000000001"  # template: synced 'Near Critical Threshold'[Label] dropdown
 
 PRED = "06 XER_PREDECESSOR"
 TASK = "01 XER_TASK"
@@ -89,7 +91,8 @@ LINK_SCOPE_SLICER = "77166234f588ee948bbb"
 STATUS_SLICER = "cwbs14statslc0000014"
 CRITICALITY_SLICER = "cwbs15critslc0000015"
 DRIVING_SLICER = "c422a8a54e8d60088d24"
-SLICERS = [LINK_SCOPE_SLICER, STATUS_SLICER, CRITICALITY_SLICER, DRIVING_SLICER]
+THRESHOLD_SLICER = "cwbs29nctslc00000029"
+SLICERS = [LINK_SCOPE_SLICER, STATUS_SLICER, CRITICALITY_SLICER, THRESHOLD_SLICER, DRIVING_SLICER]
 
 # KPI banner (y = 192, h = 66)
 KPIS = [
@@ -549,7 +552,7 @@ def build_matrix_legend() -> dict:
         {"value": "■", "textStyle": {"fontFamily": "Segoe UI", "fontSize": "13pt", "color": "#FFC7CE"}},
         {"value": " Critical driving (TF ≤ 0)   ", "textStyle": {"fontFamily": "Segoe UI", "fontSize": "9pt", "color": "#252525"}},
         {"value": "■", "textStyle": {"fontFamily": "Segoe UI", "fontSize": "13pt", "color": "#FFEB9C"}},
-        {"value": " Driving / near-critical (TF ≤ 10)   ", "textStyle": {"fontFamily": "Segoe UI", "fontSize": "9pt", "color": "#252525"}},
+        {"value": " Driving / near-critical (TF ≤ chosen threshold)   ", "textStyle": {"fontFamily": "Segoe UI", "fontSize": "9pt", "color": "#252525"}},
         {"value": "■", "textStyle": {"fontFamily": "Segoe UI", "fontSize": "13pt", "color": "#DDEBF7"}},
         {"value": " Buffered cross-WBS   ", "textStyle": {"fontFamily": "Segoe UI", "fontSize": "9pt", "color": "#252525"}},
         {"value": "■", "textStyle": {"fontFamily": "Segoe UI", "fontSize": "13pt", "color": "#E7E6E6"}},
@@ -810,6 +813,12 @@ def build() -> dict[Path, dict | None]:
 
     kpi_template = read(DEFINITION / "pages" / CALENDAR_PAGE / "visuals" / "ca17kpi1cal000000017" / "visual.json")
 
+    # Near Critical threshold dropdown: same field, saved default (10 days) and sync group as the Programme copy,
+    # aligned with the tile row of the titled slicers.
+    threshold = read(DEFINITION / "pages" / PROGRAMME_PAGE / "visuals" / PROGRAMME_THRESHOLD_SLICER / "visual.json")
+    threshold["name"] = THRESHOLD_SLICER
+    threshold["position"] = {"x": 1326, "y": 150, "z": 7500, "height": 34, "width": 190, "tabOrder": 7500}
+
     def _dcs_body(vis: dict) -> dict:
         return restyle_dcs.transform_visual(copy.deepcopy(vis), PAGE, False, Counter())
 
@@ -825,7 +834,7 @@ def build() -> dict[Path, dict | None]:
                 "Link Scope",
                 18,
                 132,
-                420,
+                380,
                 52,
                 2,
                 5,
@@ -840,9 +849,9 @@ def build() -> dict[Path, dict | None]:
                 STATUS_FILTER_TABLE,
                 "status_code",
                 "Successor Status",
-                450,
+                410,
                 132,
-                492,
+                452,
                 52,
                 3,
                 6,
@@ -857,9 +866,9 @@ def build() -> dict[Path, dict | None]:
                 CRIT_FILTER_TABLE,
                 "CriticalStatus",
                 "Successor Criticality",
-                954,
+                874,
                 132,
-                510,
+                440,
                 52,
                 3,
                 7,
@@ -868,15 +877,16 @@ def build() -> dict[Path, dict | None]:
                 filter_name="cwbs15flt00000000001",
             )
         ),
+        page_dir / "visuals" / THRESHOLD_SLICER / "visual.json": threshold,
         page_dir / "visuals" / DRIVING_SLICER / "visual.json": _dcs_body(
             tile_slicer(
                 DRIVING_SLICER,
                 PRED,
                 "Is Driving Predecessor",
                 "Driving Relationship",
-                1476,
+                1528,
                 132,
-                426,
+                374,
                 52,
                 2,
                 8,

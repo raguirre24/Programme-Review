@@ -1,10 +1,10 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "cs23scatter000000023",
   "position": {
     "x": 18,
     "y": 674,
-    "z": 19000,
+    "z": 15000,
     "height": 394,
     "width": 656,
     "tabOrder": 15000
@@ -40,13 +40,13 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "01 XER_TASK"
+                      "Entity": "Filter_Critical_Status"
                     }
                   },
                   "Property": "CriticalStatus"
                 }
               },
-              "queryRef": "01 XER_TASK.CriticalStatus",
+              "queryRef": "Filter_Critical_Status.CriticalStatus",
               "nativeQueryRef": "Critical status",
               "active": true,
               "displayName": "Critical status"
@@ -199,7 +199,7 @@
                       "Column": {
                         "Expression": {
                           "SourceRef": {
-                            "Entity": "01 XER_TASK"
+                            "Entity": "Filter_Critical_Status"
                           }
                         },
                         "Property": "CriticalStatus"
@@ -240,7 +240,7 @@
                       "Column": {
                         "Expression": {
                           "SourceRef": {
-                            "Entity": "01 XER_TASK"
+                            "Entity": "Filter_Critical_Status"
                           }
                         },
                         "Property": "CriticalStatus"
@@ -281,7 +281,7 @@
                       "Column": {
                         "Expression": {
                           "SourceRef": {
-                            "Entity": "01 XER_TASK"
+                            "Entity": "Filter_Critical_Status"
                           }
                         },
                         "Property": "CriticalStatus"

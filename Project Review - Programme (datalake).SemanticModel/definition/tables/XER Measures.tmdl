@@ -1199,9 +1199,10 @@ table 'XER Measures'
 		displayFolder: Calendar Analysis
 		lineageTag: b0a30b58-c88c-4c97-b0d7-195b0d652de4
 
-	/// Matrix cell background: light grey when no activity on the calendar falls in the column's month or week (the cell recedes); solid red when activities fall in a period with 0 working days (their work is paused); otherwise light red when a critical one (Total Float <= 0) does, light amber when only near-critical ones (0 < Total Float <= 10) do, and white. Red and amber also differ in lightness, so they stay apart with red-green colour blindness.
+	/// Matrix cell background: light grey when no activity on the calendar falls in the column's month or week (the cell recedes); solid red when activities fall in a period with 0 working days (their work is paused); otherwise light red when a critical one (Total Float <= 0) does, light amber when only near-critical ones (0 < Total Float <= the chosen Near Critical threshold, default 10) do, and white. Red and amber also differ in lightness, so they stay apart with red-green colour blindness.
 	measure 'CA Monthly Working Days Colour' =
 			VAR CellDays = [CA Monthly Working Days]
+			VAR NearCriticalDays = [Near Critical Threshold Days]
 			RETURN
 			    IF(
 			        NOT ISBLANK(CellDays),
@@ -1209,8 +1210,8 @@ table 'XER Measures'
 			            TRUE(),
 			            [CA Monthly Active Activities] = 0, "#EDF0F4",
 			            CellDays = 0, "#D12330",
-			            CALCULATE([CA Monthly Active Activities], KEEPFILTERS('01 XER_TASK'[CriticalStatus] = "Critical")) > 0, "#FCE8EA",
-			            CALCULATE([CA Monthly Active Activities], KEEPFILTERS('01 XER_TASK'[CriticalStatus] = "Near Critical")) > 0, "#FEF3C7"
+			            CALCULATE([CA Monthly Active Activities], KEEPFILTERS('01 XER_TASK'[Float Bucket] = 0)) > 0, "#FCE8EA",
+			            CALCULATE([CA Monthly Active Activities], KEEPFILTERS('01 XER_TASK'[Float Bucket] >= 1 && '01 XER_TASK'[Float Bucket] <= NearCriticalDays)) > 0, "#FEF3C7"
 			        )
 			    )
 		formatString: @
@@ -1268,15 +1269,17 @@ table 'XER Measures'
 		displayFolder: Calendar Stretch
 		lineageTag: 4b044820-9816-55e7-ac8e-6592b6bd2317
 
-	/// Calendar days that dated holidays and shutdowns add across critical and near-critical activities (Total Float <= 10).
+	/// Calendar days that dated holidays and shutdowns add across critical and near-critical activities (Total Float <= the chosen Near Critical threshold, default 10).
 	measure 'CS KPI Critical Delay Days' =
-			COALESCE(
-			    CALCULATE(
-			        SUM('01 XER_TASK'[Calendar Delay Days]),
-			        KEEPFILTERS('01 XER_TASK'[CriticalStatus] IN { "Critical", "Near Critical" })
-			    ),
-			    0
-			)
+			VAR NearCriticalDays = [Near Critical Threshold Days]
+			RETURN
+			    COALESCE(
+			        CALCULATE(
+			            SUM('01 XER_TASK'[Calendar Delay Days]),
+			            KEEPFILTERS('01 XER_TASK'[Float Bucket] >= 0 && '01 XER_TASK'[Float Bucket] <= NearCriticalDays)
+			        ),
+			        0
+			    )
 		formatString: #,0
 		displayFolder: Calendar Stretch
 		lineageTag: ad7d07b0-0b86-5a1b-b62a-a7f038a3b697

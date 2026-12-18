@@ -14,7 +14,7 @@ Checks:
   3. Mathematical & P6 scheduling fixture tests: Level 1 root fallback, orphan cross-project predecessor exclusion,
      non-summation of multi-link floats, multi-project KPI interface aggregation, matrix diagonal vs off-diagonal
      rules, and WCAG 2.1 >= 4.5:1 contrast + lightness separation across all matrix & inspector colour pairs.
-  4. PBIR contracts on page 'eb4b0a43085cad901574': exact 26 visuals, zero retired visual folders, cleaned project
+  4. PBIR contracts on page 'eb4b0a43085cad901574': exact 27 visuals, zero retired visual folders, cleaned project
      menu backdrop, page filters ('Type Validity' = 'Valid', 'Is Unscheduled' = false), 'Update Has Visible Tasks' = 1L
      on CurrentDate, clean slicer filters & defaults, zero visual-level measure filters on analytical visuals, legend
      swatch parity, scoped project-menu bookmarks, interaction matrix, and parity with build_cross_wbs_page.py --check.
@@ -443,7 +443,7 @@ def check_pbir_page(report_dir: Path) -> dict:
     unsched_vals = pfilters["Is Unscheduled"]["filter"]["Where"][0]["Condition"]["In"]["Values"]
     assert unsched_vals == [[{"Literal": {"Value": "false"}}]], f"Unexpected Is Unscheduled filter: {unsched_vals}"
 
-    # Visual folders check (no orphan empty folders, no retired folders, exact 26 visuals)
+    # Visual folders check (no orphan empty folders, no retired folders, exact 27 visuals)
     vis_dirs = {d.name for d in (page_dir / "visuals").iterdir() if d.is_dir()}
     assert not (vis_dirs & set(builder.RETIRED_VISUALS)), f"Retired visual dirs remain: {vis_dirs & set(builder.RETIRED_VISUALS)}"
     assert vis_dirs == builder.EXPECTED_VISUALS, (

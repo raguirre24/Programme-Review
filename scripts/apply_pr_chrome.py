@@ -5,7 +5,7 @@ Strictly respects Wave 2A ownership:
 1. Home landing page (2cc544dc10a1e237ae90, 17 -> 19 visuals):
    - Frameless top header: 'PROGRAMME REVIEW' left title, frameless Datalake icon + Refresh Note metadata,
      static ACCIONA_Logo.png at (1732, 6, 148x36) above the theme PNG Mode Pill, and 4px ThemeDataColor(2) rule.
-   - SelectedTitle context bar + Clear Filters pill button (preserving Clear Filters bookmark link).
+   - SelectedTitle context bar + Clear Filters pill button with the built-in eraser icon (preserving Clear Filters bookmark link).
    - Two crisp rounded white cards ('PROGRAMME UPDATE' & 'STATE / PROJECT') with theme-inheriting section titles
      (visualContainerObjects.title without fontColor -> inherits theme title_ink across Contract/Target/Development),
      cleaned UpdateDate tile slicer, State & Project advancedSlicerVisuals (preserving Project Has Data accentBar),
@@ -144,7 +144,7 @@ ANALYTICAL_PAGES: list[dict[str, Any]] = [
     {
         "page_id": SUMMARY_PAGE_ID,
         "name": "Summary",
-        "expected_count": 22,
+        "expected_count": 23,
         "logo": "96cfe1aaa5da694d93c7",
         "titles": [
             ("c445f6b821a597c7db03", ("Dynamic Titles & Formatting", "SummaryTitle"), False, 12000),
@@ -161,7 +161,7 @@ ANALYTICAL_PAGES: list[dict[str, Any]] = [
     {
         "page_id": PROGRAMME_PAGE_ID,
         "name": "Programme",
-        "expected_count": 57,
+        "expected_count": 58,
         "logo": "dc0df07c3a47efd32617",
         "titles": [
             ("41395727d41e857462b1", "Programme", False, 12000),
@@ -229,7 +229,7 @@ ANALYTICAL_PAGES: list[dict[str, Any]] = [
     {
         "page_id": RESOURCES_PAGE_ID,
         "name": "Resources",
-        "expected_count": 58,
+        "expected_count": 59,
         "logo": "0205468805ab90499de6",
         "titles": [
             ("c3fd436b960b0d6d8f8c", "Resources", False, 12000),
@@ -246,7 +246,7 @@ ANALYTICAL_PAGES: list[dict[str, Any]] = [
     {
         "page_id": CALENDAR_PAGE_ID,
         "name": "Calendar",
-        "expected_count": 36,
+        "expected_count": 37,
         "logo": "ca01logo000000000001",
         "titles": [
             ("ca02title00000000002", "Calendar Analysis", False, 12000),
@@ -263,7 +263,7 @@ ANALYTICAL_PAGES: list[dict[str, Any]] = [
     {
         "page_id": CROSS_WBS_PAGE_ID,
         "name": "Cross-WBS Analysis",
-        "expected_count": 26,
+        "expected_count": 27,
         "logo": "b28b1f271cb925756fc2",
         "titles": [
             ("f48dbc7f27139d1e5861", "Cross-WBS Analysis", False, 12000),
@@ -1437,11 +1437,25 @@ def build_home_updates(pages_dir: Path) -> dict[Path, dict[str, Any]]:
                 "selector": {"id": "default"},
             }
         ],
+        # Built-in eraser glyph (the icon of Power BI's "Clear all slicers" button), left of the text;
+        # the action stays the Clear Filters bookmark link.
         "icon": [
+            {"properties": {"show": lit_bool(True)}},
             {
-                "properties": {"shapeType": lit_str("blank")},
+                "properties": {
+                    "shapeType": lit_str("clearAllSlicers"),
+                    "placement": lit_str("left"),
+                    "iconSize": lit_num(18),
+                    "lineColor": theme_color(2, 0),
+                    "lineWeight": lit_int(2),
+                    "lineTransparency": lit_num(0),
+                },
                 "selector": {"id": "default"},
-            }
+            },
+            {
+                "properties": {"lineColor": solid_color(COLORS["slate"])},
+                "selector": {"id": "hover"},
+            },
         ],
         "fill": [
             {"properties": {"show": lit_bool(True)}},
@@ -1464,8 +1478,8 @@ def build_home_updates(pages_dir: Path) -> dict[Path, dict[str, Any]]:
             {"properties": {"show": lit_bool(True)}},
             {
                 "properties": {
-                    "lineColor": solid_color(COLORS["control_border"]),
-                    "weight": lit_num(1),
+                    "lineColor": theme_color(2, 0),
+                    "weight": lit_num(1.5),
                     "transparency": lit_num(0),
                 },
                 "selector": {"id": "default"},

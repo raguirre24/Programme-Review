@@ -43,12 +43,13 @@ table 'XER  Counts'
 		displayFolder: FinishCount
 		lineageTag: 3c98b1e4-6508-4e31-b51d-aa1dad4b52bb
 
-	measure Count_Critical_Tasks = ```
+	/// Incomplete activities with Total Float <= 0.
+	measure Count_Critical_Tasks =
 			
-			VAR CountResult = 
+			VAR CountResult =
 			    CALCULATE(
 			        COUNTROWS('01 XER_TASK'),
-			        '01 XER_TASK'[CriticalStatus] = "Critical"
+			        '01 XER_TASK'[Float Bucket] = 0
 			    )
 			RETURN
 			    IF(
@@ -56,17 +57,19 @@ table 'XER  Counts'
 			        BLANK(),
 			        COALESCE(CountResult, 0)
 			    )
-			```
 		formatString: #,0
 		displayFolder: Critical Status
 		lineageTag: ec6e65b2-d186-494a-95dc-3c25cdd6f03d
 
-	measure Count_NearCritical_Tasks = ```
+	/// Incomplete activities with 0 < Total Float <= the chosen Near Critical threshold (default 10 working days).
+	measure Count_NearCritical_Tasks =
 			
-			VAR CountResult = 
+			VAR NearCriticalDays = [Near Critical Threshold Days]
+			VAR CountResult =
 			    CALCULATE(
 			        COUNTROWS('01 XER_TASK'),
-			        '01 XER_TASK'[CriticalStatus] = "Near Critical"
+			        '01 XER_TASK'[Float Bucket] >= 1,
+			        '01 XER_TASK'[Float Bucket] <= NearCriticalDays
 			    )
 			RETURN
 			    IF(
@@ -74,7 +77,6 @@ table 'XER  Counts'
 			        BLANK(),
 			        COALESCE(CountResult, 0)
 			    )
-			```
 		formatString: #,0
 		displayFolder: Critical Status
 		lineageTag: eb3cb4cd-bb4f-41e2-bf31-ae095c2f760b
@@ -1782,6 +1784,12 @@ table 'XER  Counts'
 		formatString: 0
 		displayFolder: History Trend
 		lineageTag: 4074288a-3c75-4468-bcf4-4250065b9923
+
+	/// Near Critical threshold in working days chosen on the Near Critical slicer; 10 when no single value is chosen.
+	measure 'Near Critical Threshold Days' = IF ( HASONEVALUE ( 'Near Critical Threshold'[Days] ), VALUES ( 'Near Critical Threshold'[Days] ), 10 )
+		formatString: 0
+		displayFolder: Critical Status
+		lineageTag: d752f6f1-9a1b-4b14-9835-ec28ff119ca5
 
 	partition 'XER  Counts' = m
 		mode: import

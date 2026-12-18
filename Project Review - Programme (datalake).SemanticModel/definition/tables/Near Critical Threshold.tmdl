@@ -1,0 +1,31 @@
+/// Viewer-chosen Near Critical threshold in working days (5 to 60 in steps of 5). An incomplete activity is Near Critical when 0 < Total Float <= Days. Single-select slicer synced across pages, saved at 10; [Near Critical Threshold Days] falls back to 10.
+table 'Near Critical Threshold'
+	lineageTag: 2da56bd8-f67a-47a4-9052-c0bc2e6ee854
+
+	column Days
+		dataType: int64
+		formatString: 0
+		lineageTag: 53cc95d5-f794-4854-8c20-fcef23cdb5bd
+		summarizeBy: none
+		sourceColumn: [Days]
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Slicer text for the threshold, e.g. "≤ 10 days" (short so it fits beside or above the Near Critical tile); sorts by Days.
+	column Label
+		dataType: string
+		lineageTag: 6019d0df-0200-4c32-8891-fc0d24dc0bdf
+		summarizeBy: none
+		sourceColumn: [Label]
+		sortByColumn: Days
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Near Critical Threshold' = calculated
+		mode: import
+		source =
+				ADDCOLUMNS (
+				    SELECTCOLUMNS ( GENERATESERIES ( 5, 60, 5 ), "Days", [Value] ),
+				    "Label", "≤ " & [Days] & " days"
+				)
+

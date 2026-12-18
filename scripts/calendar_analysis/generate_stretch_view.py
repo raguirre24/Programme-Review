@@ -41,6 +41,8 @@ FORMER_BOOKMARKS = ("cs91openbm0000000091", "cs92closebm000000092")
 MENU_BOOKMARKS = ("ca91openbm0000000091", "ca92closebm000000092")
 DENEB = "deneb7E15AEF80B9E4D4F8E12924291ECE89A"
 TASK = "01 XER_TASK"
+# Critical status follows the viewer's Near Critical threshold through the Critical Status Threshold bridge.
+CRIT_STATUS = "Filter_Critical_Status"
 XER = "XER Measures"
 SPEC = Path(__file__).with_name("calendar_stretch_timeline.vl.json")
 
@@ -267,7 +269,7 @@ def outlier_scatter() -> dict:
     visual = item["visual"]
     visual["query"] = {"queryState": {
         "Category": {"projections": [column(TASK, "task_code", "Activity")]},
-        "Series": {"projections": [column(TASK, "CriticalStatus", "Critical status")]},
+        "Series": {"projections": [column(CRIT_STATUS, "CriticalStatus", "Critical status")]},
         "X": {"projections": [measure("CA Activity Remaining Working Days", "Remaining working days")]},
         "Y": {"projections": [measure("CS Activity Calendar Delay Days", "Calendar-driven delay (days)")]},
         "Tooltips": {"projections": [
@@ -282,7 +284,7 @@ def outlier_scatter() -> dict:
     visual["objects"] = {
         "dataPoint": [
             {"properties": {"fill": hex_colour(value)}, "selector": {"data": [{"scopeId": {"Comparison": {
-                "ComparisonKind": 0, "Left": {"Column": field(TASK, "CriticalStatus")["Column"]},
+                "ComparisonKind": 0, "Left": {"Column": field(CRIT_STATUS, "CriticalStatus")["Column"]},
                 "Right": {"Literal": {"Value": f"'{status}'"}}}}}]}}
             for status, value in status_colours.items()
         ],

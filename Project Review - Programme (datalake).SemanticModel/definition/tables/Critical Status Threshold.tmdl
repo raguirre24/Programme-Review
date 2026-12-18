@@ -1,0 +1,52 @@
+/// Hidden bridge from the Near Critical threshold to activities: one row per threshold (Days 5 to 60 in steps of 5) and Float Bucket (-1 to 61) with its Critical Status. Filter_Critical_Status and 'Near Critical Threshold' filter it; it filters '01 XER_TASK' many-to-many on Float Bucket, so the Critical Status slicer follows the chosen threshold through relationships.
+table 'Critical Status Threshold'
+	isHidden
+	lineageTag: 600907b2-aebd-4b16-8a04-e697b7605ba7
+
+	column Days
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 3cd76c0a-0f5a-49d0-b095-4db895c24c6b
+		summarizeBy: none
+		sourceColumn: [Days]
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Float Bucket'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 5d6b23fe-1d83-4631-965f-fee75c62a85b
+		summarizeBy: none
+		sourceColumn: [Float Bucket]
+
+		annotation SummarizationSetBy = Automatic
+
+	column CriticalStatus
+		dataType: string
+		isHidden
+		lineageTag: 5753c933-1516-4a1c-89d6-c4a5ea4fb822
+		summarizeBy: none
+		sourceColumn: [CriticalStatus]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Critical Status Threshold' = calculated
+		mode: import
+		source =
+				VAR DayList = SELECTCOLUMNS ( GENERATESERIES ( 5, 60, 5 ), "Days", [Value] )
+				VAR BucketList = SELECTCOLUMNS ( GENERATESERIES ( -1, 61, 1 ), "Float Bucket", [Value] )
+				RETURN
+				    ADDCOLUMNS (
+				        CROSSJOIN ( DayList, BucketList ),
+				        "CriticalStatus",
+				            SWITCH (
+				                TRUE (),
+				                [Float Bucket] = -1, BLANK (),
+				                [Float Bucket] = 0, "Critical",
+				                [Float Bucket] <= [Days], "Near Critical",
+				                "Non-Critical"
+				            )
+				    )
+

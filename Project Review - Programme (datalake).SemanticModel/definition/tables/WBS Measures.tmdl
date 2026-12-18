@@ -148,7 +148,7 @@ table 'WBS Measures'
 			COALESCE (
 			    CALCULATE (
 			        COUNTROWS ( '06 XER_PREDECESSOR' ),
-			        KEEPFILTERS ( '01 XER_TASK'[CriticalStatus] = "Critical" )
+			        KEEPFILTERS ( '01 XER_TASK'[Float Bucket] = 0 )
 			    ),
 			    0
 			)
@@ -231,7 +231,7 @@ table 'WBS Measures'
 			    COALESCE (
 			        CALCULATE (
 			            COUNTROWS ( '06 XER_PREDECESSOR' ),
-			            KEEPFILTERS ( '01 XER_TASK'[CriticalStatus] = "Critical" )
+			            KEEPFILTERS ( '01 XER_TASK'[Float Bucket] = 0 )
 			        ),
 			        0
 			    )
@@ -284,6 +284,7 @@ table 'WBS Measures'
 	/// WBS Matrix cell background: muted neutral (#EDF0F4) on the same-WBS diagonal, soft crimson tint (#FCE8EA) for critical driving handoffs, soft amber tint (#FEF3C7) for driving or near-critical handoffs, and soft petrol teal tint (#E6F0F3) for buffered cross-WBS links; subtotals remain uncoloured.
 	measure 'CWBS Matrix Cell Colour' =
 			VAR CellVal = [CWBS Matrix Link Count]
+			VAR NearCriticalDays = [Near Critical Threshold Days]
 			VAR PredWbs = SELECTEDVALUE ( '06 XER_PREDECESSOR'[Predecessor_Level_2] )
 			VAR SuccWbs = SELECTEDVALUE ( '06 XER_PREDECESSOR'[Successor_Level_2] )
 			VAR InCell =
@@ -300,7 +301,7 @@ table 'WBS Measures'
 			            VAR CritDriving =
 			                CALCULATE (
 			                    COUNTROWS ( '06 XER_PREDECESSOR' ),
-			                    KEEPFILTERS ( '01 XER_TASK'[CriticalStatus] = "Critical" ),
+			                    KEEPFILTERS ( '01 XER_TASK'[Float Bucket] = 0 ),
 			                    KEEPFILTERS (
 			                        '06 XER_PREDECESSOR'[Is Driving Predecessor] = "Driving"
 			                            || ( NOT ISBLANK ( '06 XER_PREDECESSOR'[free_float] ) && '06 XER_PREDECESSOR'[free_float] <= 0 )
@@ -310,7 +311,7 @@ table 'WBS Measures'
 			                [Driving Predecessor Count]
 			                    + CALCULATE (
 			                        COUNTROWS ( '06 XER_PREDECESSOR' ),
-			                        KEEPFILTERS ( '01 XER_TASK'[CriticalStatus] IN { "Critical", "Near Critical" } )
+			                        KEEPFILTERS ( '01 XER_TASK'[Float Bucket] >= 0 && '01 XER_TASK'[Float Bucket] <= NearCriticalDays )
 			                    )
 			            RETURN
 			                SWITCH (

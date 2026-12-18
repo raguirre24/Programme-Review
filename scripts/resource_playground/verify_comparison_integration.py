@@ -97,8 +97,9 @@ def field_name(field):
 def validate_report(report_root):
     page_root = report_root / "pages" / PAGE
     visuals = {p.parent.name: json.loads(p.read_text(encoding="utf-8-sig")) for p in (page_root / "visuals").glob("*/visual.json")}
-    assert len(visuals) == 58 and set(IDS.values()) <= visuals.keys(), (
-        "Exact 58 visuals (Playground, comparison, the 8 Histogram visuals and header/navigation visuals) required.")
+    assert len(visuals) == 59 and set(IDS.values()) <= visuals.keys(), (
+        "Exact 59 visuals (Playground, comparison, the 8 Histogram visuals, the hidden Near Critical threshold copy "
+        "and header/navigation visuals) required.")
     selector, chart, results = (visuals[IDS[n]] for n in ["selector", "chart", "results"])
     assert [field_name(f) for f in projections(selector, "Values")] == [("Column", TABLE, "Calendar")]
     selection = selector["visual"]["objects"]["selection"][0]["properties"]

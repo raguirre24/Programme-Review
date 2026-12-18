@@ -69,7 +69,7 @@ Never chart raw `early_*` alone: for in-progress activities the remaining-date f
 ## Float and driving logic
 
 - `total_float_hr_cnt`, `free_float_hr_cnt`: hours, activity-calendar-denominated, only meaningful for unfinished activities, and undefined/na for completed ones. Negative total float = constrained/late against a constraint or project must-finish date.
-- **"Critical" is a definition, not a fact**: TF ≤ 0 (or ≤ threshold), or Longest Path. The XER stores `driving_path_flag` on TASK (longest-path membership as of last schedule) — but only as-of the scheduling run in P6; recompute if you need certainty.
+- **"Critical" is a definition, not a fact**: TF ≤ 0 (or ≤ threshold), or Longest Path. In this report Critical is TF ≤ 0 and Near Critical is 0 < TF ≤ a viewer-chosen threshold (5 to 60 working days in steps of 5, default 10; see the `Near Critical Threshold` tables in `powerbi-data-modeling`). The XER stores `driving_path_flag` on TASK (longest-path membership as of last schedule) — but only as-of the scheduling run in P6; recompute if you need certainty.
 - Multiple calendars make float non-additive along a path; never sum floats.
 - **Relationship-level float** (for driving-logic analytics without rerunning CPM): TASKPRED carries two undocumented datetime fields, `aref` and `arls` — best understood as **relationship early finish** and **relationship late start**. From these, with the successor's early dates:
   - Relationship Free Float ≈ (successor ES for FS/SS, successor EF for FF/SF) − `aref`, measured in working time on the **predecessor's** calendar; the same interval measured on the **successor's** calendar gives Relationship Successor Free Float (RSFF).

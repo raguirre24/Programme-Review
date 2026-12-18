@@ -95,7 +95,7 @@ Use for families of variations (YTD/PY/Δ across many base measures) instead of 
 ## This workspace: DAX Guardrails & Patterns
 
 1. **Engine-Rejected DAX Variable Names**:
-   - The Analysis Services / Power BI Desktop engine rejects certain identifier names inside `VAR` declarations. Never name a DAX variable `firstdate`, `lastdate`, `updates`, `key`, or `ordinal` ( regardless of casing; enforced by `scripts/resource_playground/verify_integration.py`).
+   - The Analysis Services / Power BI Desktop engine rejects certain identifier names inside `VAR` declarations. Never name a DAX variable `firstdate`, `lastdate`, `updates`, `key`, `ordinal`, `thresholds`, or `cells` ( regardless of casing; enforced by `scripts/resource_playground/verify_integration.py`).
 2. **TMDL Measure Formatting & `ERROR()` Rules**:
    - Never specify both `formatString` and `formatStringDefinition` on the same measure in TMDL — Power BI Desktop refuses to load the model if both are present.
    - When calling `ERROR("...")` in calculated tables or measures (such as `XER CSV Refresh Audit`), always pass a **literal string constant**, never a dynamic concatenated expression, because Power BI Service rejects dynamic `ERROR()` arguments during cloud refresh.
@@ -118,7 +118,9 @@ Use for families of variations (YTD/PY/Δ across many base measures) instead of 
    - Deneb receives dates as ISO text (`FORMAT(d, "yyyy-MM-dd")`) and parses them with `utcParse` on a UTC scale, so time zones never shift a bar by a day.
 9. **RLS Diamond Guard for Scenario Calendar Measures**:
    - Every measure in `Resource Scenario Measures` or `XER Measures` (`CA *`) that reads `Scenario Calendar` or `Scenario Comparison Calendar` must include `CROSSFILTER('01 XER_TASK'[UpdateDate], 'CurrentDate'[UpdateDate], OneWay)` so report/page filters on `'01 XER_TASK'` do not create a second active join path to `Project_Dimension` under the `Project Access` RLS role.
-10. **Cross-WBS Analysis (`WBS Measures` `CWBS *`)**:
+10. **Near Critical Is Viewer-Defined**:
+    - There is no `'01 XER_TASK'[CriticalStatus]` column. Critical is `'01 XER_TASK'[Float Bucket] = 0`; near-critical is `[Float Bucket] >= 1 && [Float Bucket] <= NearCriticalDays` with `VAR NearCriticalDays = [Near Critical Threshold Days]` evaluated outside `CALCULATE`; critical or near-critical is `0..NearCriticalDays`. Never hard-code 10.
+11. **Cross-WBS Analysis (`WBS Measures` `CWBS *`)**:
     - Never sum floats or lags across relationships — aggregate with `MIN` only.
     - `WBS Measures[Predecessor Name]` supplies the Programme page Predecessors display column on its original `queryRef` using `REMOVEFILTERS()` + `TREATAS` on `pred_task_id_key`, avoiding stored text copies on `06 XER_PREDECESSOR`.
     - Portfolio-safe `CWBS` KPIs sum distinct interfaces per `ProjectKey` and count distinct `pred_task_id_key` / `task_id_key` rather than relying on single-project `task_code` uniqueness.

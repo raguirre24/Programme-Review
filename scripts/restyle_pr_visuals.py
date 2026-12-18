@@ -226,10 +226,11 @@ POSITION_OVERRIDES: dict[str, dict[str, float | int]] = {
     "9e0f36670d147185628d": {"x": 818, "y": 560, "width": 284, "height": 30},
     # Programme: reflow vacated (638,132,246x110) slot + clear Show Relationships/Variance above waterfall (abs y=788)
     "d4894ebada1958a5682a": {"x": 638, "y": 132, "width": 246, "height": 110},
-    "c62b6113b423248ae720": {"x": 396, "y": 262, "width": 158, "height": 42},
-    "a1a7438c410b77910b59": {"x": 396, "y": 308, "width": 158, "height": 52},
-    "279e78bbcfa0590c5610": {"x": 562, "y": 262, "width": 322, "height": 42},
-    "f27dcdf4dad86d916a22": {"x": 562, "y": 308, "width": 322, "height": 52},
+    "nc01thrslc0000000001": {"x": 721, "y": 246, "width": 154, "height": 28},  # Near Critical threshold dropdown, directly above the Near Critical tile
+    "c62b6113b423248ae720": {"x": 396, "y": 278, "width": 158, "height": 36},
+    "a1a7438c410b77910b59": {"x": 396, "y": 318, "width": 158, "height": 42},
+    "279e78bbcfa0590c5610": {"x": 562, "y": 278, "width": 322, "height": 36},
+    "f27dcdf4dad86d916a22": {"x": 562, "y": 318, "width": 322, "height": 42},
     "6e49a460604369390e81": {"height": 376},  # Variance grp (y=132): rel 236..612 -> abs 368..744
     "f774059108c00da45949": {"height": 376},  # Relationships grp (y=132): rel 236..612 -> abs 368..744
     "34f36213a59818baab7d": {"x": 18, "y": 750, "width": 340, "height": 30},
@@ -1316,6 +1317,11 @@ def restyle_slicer(vj: dict[str, Any], stats: Counter) -> None:
     if not is_scenario_card:
         ip["padding"] = lit_num(0)
         ip["textSize"] = lit_num(10.5)
+    if "Near Critical Threshold" in json.dumps(vis.get("query", {})):
+        # Near Critical threshold dropdown: semantic amber, matching the Near Critical tile and count it drives
+        ip["fontColor"] = solid_color(C["amber_dark"])
+        ip["background"] = solid_color(C["amber_tint"])
+        objs["general"][0]["properties"]["outlineColor"] = solid_color(C["amber_dark"])
     objs["items"] = [{"properties": ip}]
 
     if "header" in objs and objs["header"]:
@@ -2081,7 +2087,7 @@ def restyle_chart(vj: dict[str, Any], page_id: str) -> None:
                                 "ComparisonKind": 0,
                                 "Left": {
                                     "Column": {
-                                        "Expression": {"SourceRef": {"Entity": "01 XER_TASK"}},
+                                        "Expression": {"SourceRef": {"Entity": "Filter_Critical_Status"}},
                                         "Property": "CriticalStatus",
                                     }
                                 },

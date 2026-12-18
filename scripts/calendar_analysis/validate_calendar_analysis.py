@@ -375,7 +375,8 @@ def verify_tmdl_measures() -> int:
     assert "[CA Inspector Scope Ready]" in ca["CA Inspector Title"], "[CA Inspector Title] must follow [CA Inspector Scope Ready]"
 
     # 8. Matrix colours: a grey cell must mean "clicking it lists no activities", so the month or week activity count shares
-    #    the gate's period overlap; otherwise critical (red) wins over near critical (orange), as in [CriticalStatus].
+    #    the gate's period overlap; otherwise critical (red) wins over near critical (orange); both read '01 XER_TASK'[Float Bucket] and the viewer's
+    #    Near Critical threshold ([Near Critical Threshold Days]), never a fixed 10.
     active_block = ca["CA Monthly Active Activities"]
     assert "TREATAS({ CalKey }, '01 XER_TASK'[calendar_id_key])" in active_block, (
         "[CA Monthly Active Activities] must match activities by calendar key"
@@ -394,13 +395,16 @@ def verify_tmdl_measures() -> int:
         for branch in (
             "[CA Monthly Active Activities] = 0,",
             "CellDays = 0,",
-            "KEEPFILTERS('01 XER_TASK'[CriticalStatus] = \"Critical\")",
-            "KEEPFILTERS('01 XER_TASK'[CriticalStatus] = \"Near Critical\")",
+            "KEEPFILTERS('01 XER_TASK'[Float Bucket] = 0)",
+            "KEEPFILTERS('01 XER_TASK'[Float Bucket] >= 1 && '01 XER_TASK'[Float Bucket] <= NearCriticalDays)",
         )
     ]
     assert -1 not in branch_positions and branch_positions == sorted(branch_positions), (
         "[CA Monthly Working Days Colour] must test no activity (grey), then work paused by a 0-day month (solid red), "
         "then critical (light red), then near critical (light amber)"
+    )
+    assert "VAR NearCriticalDays = [Near Critical Threshold Days]" in colour_block, (
+        "[CA Monthly Working Days Colour] must take the near-critical limit from [Near Critical Threshold Days]"
     )
     assert "[CA Monthly Working Days Colour]" in ca["CA Monthly Working Days Font Colour"], (
         "[CA Monthly Working Days Font Colour] must follow the cell colour"
@@ -466,8 +470,9 @@ def verify_pbir_page() -> dict:
 
     # Check visuals and bounds
     visual_files = sorted((page_dir / "visuals").glob("*/visual.json"))
-    # 26 Calendars-view and shared visuals, 9 Delay-view visuals and the view navigator (generate_stretch_view.py).
-    assert len(visual_files) == 36, f"Expected 36 visuals on Calendar Analysis, found {len(visual_files)}"
+    # 27 Calendars-view and shared visuals (including the Near Critical threshold dropdown ca28nctslc0000000028),
+    # 9 Delay-view visuals and the view navigator (generate_stretch_view.py).
+    assert len(visual_files) == 37, f"Expected 37 visuals on Calendar Analysis, found {len(visual_files)}"
 
     sync_groups = set()
     visual_types = {}
@@ -484,8 +489,8 @@ def verify_pbir_page() -> dict:
         if "syncGroup" in v:
             sync_groups.add(v["syncGroup"]["groupName"])
 
-    assert sync_groups == {"Project", "State", "last_recalc_date", "Level_2"}, (
-        f"Expected synced slicer groups {{Project, State, last_recalc_date, Level_2}}, got {sync_groups}"
+    assert sync_groups == {"Project", "State", "last_recalc_date", "Level_2", "NearCriticalThreshold"}, (
+        f"Expected synced slicer groups {{Project, State, last_recalc_date, Level_2, NearCriticalThreshold}}, got {sync_groups}"
     )
     assert visual_types["ca21calprof000000021"] == "tableEx"
     assert visual_types["ca22calmatx000000022"] == "pivotTable"

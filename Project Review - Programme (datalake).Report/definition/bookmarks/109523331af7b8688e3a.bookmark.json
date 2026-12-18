@@ -1,9 +1,11 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.1.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.3.0/schema.json",
   "displayName": "Clear Filters",
   "name": "109523331af7b8688e3a",
   "options": {
-    "targetVisualNames": [],
+    "targetVisualNames": [
+      "d0f42d6f6db694358c27"
+    ],
     "suppressActiveSection": true,
     "suppressDisplay": true
   },
@@ -417,7 +419,7 @@
                   "howCreated": 1
                 },
                 {
-                  "name": "018ed1efa686a43766bc",
+                  "name": "449d12604e61768a7422",
                   "type": "Categorical",
                   "expression": {
                     "Column": {
@@ -470,7 +472,7 @@
                                       [
                                         {
                                           "Literal": {
-                                            "Value": "datetime'2026-10-31T00:00:00'"
+                                            "Value": "datetime'2026-11-30T00:00:00'"
                                           }
                                         }
                                       ]
@@ -547,7 +549,7 @@
             "filters": {
               "byExpr": [
                 {
-                  "name": "984621b2566eb753357d",
+                  "name": "c60914d064a043502935",
                   "type": "Categorical",
                   "expression": {
                     "Column": {
@@ -562,7 +564,7 @@
                   "howCreated": 0
                 },
                 {
-                  "name": "0ea75521b9b77154a3ef",
+                  "name": "de928141269d83c9ab1c",
                   "type": "Categorical",
                   "expression": {
                     "Column": {
@@ -577,7 +579,7 @@
                   "howCreated": 0
                 },
                 {
-                  "name": "b0f68a79504d643bf5d1",
+                  "name": "294f7fede2d788d09353",
                   "type": "Categorical",
                   "expression": {
                     "Column": {
@@ -592,7 +594,7 @@
                   "howCreated": 0
                 },
                 {
-                  "name": "7466929be48062932a4e",
+                  "name": "48d5b5944db7bb7220b5",
                   "type": "Categorical",
                   "expression": {
                     "Column": {
@@ -607,7 +609,7 @@
                   "howCreated": 0
                 },
                 {
-                  "name": "02bca76bde51d00cb2d9",
+                  "name": "145c9c4d524977bbcce5",
                   "type": "Categorical",
                   "expression": {
                     "Column": {
@@ -863,7 +865,7 @@
             "filters": {
               "byExpr": [
                 {
-                  "name": "5499833bbf88914013da",
+                  "name": "802f0a41316833db2c6a",
                   "type": "Categorical",
                   "expression": {
                     "Column": {
@@ -878,7 +880,7 @@
                   "howCreated": 0
                 },
                 {
-                  "name": "a1a22988f6548fcb23d8",
+                  "name": "6bea298455b53c960d0c",
                   "type": "Categorical",
                   "expression": {
                     "Column": {
@@ -939,6 +941,18 @@
             }
           },
           "f952af9be720e3804201": {
+            "singleVisual": {
+              "visualType": "shape",
+              "objects": {}
+            }
+          },
+          "homehdrrule000000001": {
+            "singleVisual": {
+              "visualType": "shape",
+              "objects": {}
+            }
+          },
+          "homehdrtitle00000001": {
             "singleVisual": {
               "visualType": "shape",
               "objects": {}

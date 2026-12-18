@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 MODEL = ROOT / "Project Review - Programme (datalake).SemanticModel/definition"
 REPORT = ROOT / "Project Review - Programme (datalake).Report/definition"
 # Confirmed by the installed engine; this is not a complete DAX keyword list.
-KNOWN_REJECTED_VARIABLES = {"firstdate", "lastdate", "updates", "key", "ordinal"}
+KNOWN_REJECTED_VARIABLES = {"firstdate", "lastdate", "updates", "key", "ordinal", "thresholds", "cells"}
 DAILY_VISUAL_ID = "c4762ffe207ce780fc4d"
 CHART_VISUAL_ID = "fa2eaf106e8ead20b935"
 EXPECTED_SCENARIO_MEASURES = 48
@@ -31,9 +31,11 @@ RESET_TARGET_IDS = {
     "f0c4beaebbd1f349d8fa", "34ac98823f173c5173e2", "179c68eefe44759dc6a6", "7c85a4199efc0955fcf9",
     "c3f32af88a59421d9975", "5b3c0db966d719181dd4", "cf0eeaddb7f90594dee2", PERIOD_VISUAL_ID,
 }
-# Synced slicers of the Histogram view (merge_resources_page.py), outside the Playground's shared context.
+# Synced slicers of the Histogram view (merge_resources_page.py), outside the Playground's shared context, plus the
+# hidden Near Critical threshold copy that carries the viewer's threshold (set on Programme) to the Critical Status tiles.
 HISTOGRAM_SYNC_GROUPS = {
     "42e5e3dd0509ccb14090": "Level_2", "4b282f020b022db79006": "CriticalStatus", "e9af69e6897909605e00": "rsrc_type",
+    "nc04thrslc0000000004": "NearCriticalThreshold",
 }
 CONTEXT_GROUPS = {
     "Project": ("Project_Dimension", "Project"),

@@ -44,7 +44,7 @@ relationship 23248f2b-7dd2-2635-a087-1d0558a6fdba
 	toColumn: Filter_Start_Within.StartWithin
 
 relationship e52912fe-3163-464d-1018-88a6bb2e80a1
-	fromColumn: '01 XER_TASK'.CriticalStatus
+	fromColumn: 'Critical Status Threshold'.CriticalStatus
 	toColumn: Filter_Critical_Status.CriticalStatus
 
 relationship 9f5bd59e-5450-6f51-dc29-6529f919ee28
@@ -171,4 +171,13 @@ relationship e5d5d130-7dab-5b60-8ce5-87b64effe410
 relationship 46eb0db7-d182-58a1-a0bc-03bc05562e7e
 	fromColumn: 'Scenario Comparison Calendar'.'Report Update Date'
 	toColumn: CurrentDate.UpdateDate
+
+relationship 42261821-382b-4fa5-8ae6-0e9857e7130f
+	fromColumn: 'Critical Status Threshold'.Days
+	toColumn: 'Near Critical Threshold'.Days
+
+relationship d76ad583-314a-43b5-8fe4-1b9b29a2952c
+	toCardinality: many
+	fromColumn: '01 XER_TASK'.'Float Bucket'
+	toColumn: 'Critical Status Threshold'.'Float Bucket'
 
