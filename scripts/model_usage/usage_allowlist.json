@@ -1,4 +1,5 @@
 {
   "guardTables": ["XER CSV Refresh Audit", "Logos"],
-  "mExpressions": ["AthenaProgrammeSelectionAudit"]
+  "mExpressions": ["AthenaProgrammeSelectionAudit"],
+  "auditColumns": [["15_XER_RESOURCE_DISTRIBUTION", "IsInterimActual"]]
 }

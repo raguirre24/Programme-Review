@@ -31,6 +31,7 @@ DEFINITION = Path(os.environ.get("PREFILTER_DEFINITION", str(
 EXPRESSIONS = DEFINITION / "expressions.tmdl"
 TASK = DEFINITION / "tables" / "01 XER_TASK.tmdl"
 CALENDAR = DEFINITION / "tables" / "11 XER_CALENDAR_DETAILED.tmdl"
+RESOURCES = DEFINITION / "tables" / "15_XER_RESOURCE_DISTRIBUTION.tmdl"
 M_STRING = re.compile(r'"((?:""|[^"])*)"')
 
 
@@ -225,6 +226,21 @@ def calendar_sql(**parameters):
             raise AssertionError("Unexpected CALENDAR SQL fragment: " + line)
         fragments.append(decode_m_literal(match[1]))
     return scope_sql(**parameters) + " " + " ".join(fragments)
+
+
+def interim_actuals_sql(**parameters):
+    """Extract table 15's INTERIM (2026-12) in-progress actuals SQL: scope CTEs, Data Lake exclusion CTEs, then the rebuild."""
+    text = RESOURCES.read_text(encoding="utf-8-sig").split("InterimInProgressActuals =", 1)[1]
+    body = text.split("AthenaExcludedTasksSql,", 1)[1].split("\n\t\t\t\t                },", 1)[0]
+    fragments = []
+    for line in body.splitlines():
+        if not line.strip():
+            continue
+        match = re.fullmatch(r'\s*"((?:""|[^"])*)",?\s*', line)
+        if not match:
+            raise AssertionError("Unexpected INTERIM ACTUALS SQL fragment: " + line)
+        fragments.append(decode_m_literal(match[1]))
+    return scope_sql(**parameters) + " " + excluded_tasks_sql() + " " + " ".join(fragments)
 
 
 def audit_sql(**parameters):
@@ -453,7 +469,7 @@ class Fixtures(unittest.TestCase):
     def add(self, code, tag="2601", month="2026-01-31", programme="C", filename=None,
             register=True):
         filename = filename or f"{code}-{programme}-{tag}_20260101.xer"
-        self.db.execute('INSERT INTO prod_projectcontrols_p6."02_xer_project" VALUES (?, ?)', [filename, month])
+        self.db.execute('INSERT INTO prod_projectcontrols_p6."02_xer_project" (filename, monthupdate) VALUES (?, ?)', [filename, month])
         if register:
             actual_code = filename.split("-", 1)[0].strip().upper()
             exists = self.db.execute(
@@ -787,7 +803,7 @@ class ProjectRegistryTests(Fixtures):
         self.add("C1046", register=False)
         self.assertEqual(self.keep(), set())
 
-    def test_all_eleven_native_consumers_keep_the_same_registered_snapshots(self):
+    def test_all_twelve_native_consumers_keep_the_same_registered_snapshots(self):
         shared_tables = set()
         for path in (DEFINITION / "tables").glob("*.tmdl"):
             shared_tables.update(re.findall(r'fnAthenaSource\s*\(\s*"([A-Za-z0-9_]+)"',
@@ -819,7 +835,8 @@ class ProjectRegistryTests(Fixtures):
         rows = self.db.execute(duck_sql(calendar_sql())).fetchall()
         self.assertEqual({row[7].rsplit(".", 1)[0] for row in rows}, {baseline, update})
         self.assertEqual(len(rows), 14)
-        self.assertEqual(len(shared_tables) + 2, 11)
+        # TASK, table 11 and table 15's interim actuals query (InterimActualsTests) are the other three native queries.
+        self.assertEqual(len(shared_tables) + 3, 12)
 
 
 class TaskTests(Fixtures):
@@ -1427,6 +1444,17 @@ class ScopePlanTests(unittest.TestCase):
         self.assertEqual(scans["dbo_project"], 3 * scans["01_xer_task"] + 1)
         self.assertEqual([scans["07_xer_actvtype"], scans["08_xer_actvcode"], scans["09_xer_taskactv"]], [1, 1, 1])
 
+    def test_interim_actuals_read_each_source_once(self):
+        scans = inlined_table_scans(interim_actuals_sql(latest_updates="5"))
+        for table in ("13_xer_taskrsrc", "01_xer_task", "15_xer_resource_distribution", "12_xer_rsrc", "14_xer_umeasure",
+                      "07_xer_actvtype", "08_xer_actvcode", "09_xer_taskactv"):
+            with self.subTest(table=table):
+                self.assertEqual(scans[table], 1)
+        # Each table-11 read carries one scope copy, as in table 11 itself. The assignments, the Data Lake exclusion and
+        # the Data Date join add two more scope copies and one direct 02 read.
+        self.assertEqual(scans["02_xer_project"], scans["11_xer_calendar_detailed"] + 3)
+        self.assertEqual(scans["dbo_project"], scans["11_xer_calendar_detailed"] + 2)
+
     def test_exclusion_stays_out_of_the_task_history_chain(self):
         tree = sqlglot.parse_one(task_sql(), read="trino")
         users = {cte.alias_or_name for cte in tree.args["with_"].expressions
@@ -1555,7 +1583,7 @@ class UpdateLimitTests(Fixtures):
         self.assertIsNotNone(declaration)
         update_limit(declaration[1])
 
-    def test_all_eleven_native_consumers_respect_the_limit(self):
+    def test_all_twelve_native_consumers_respect_the_limit(self):
         baseline, updates = self.history(updates=3)
         filenames = [baseline, *updates]
         expected = {baseline, *updates[-2:]}
@@ -1583,6 +1611,8 @@ class UpdateLimitTests(Fixtures):
         rows = self.db.execute(duck_sql(calendar_sql(latest_updates="2"))).fetchall()
         self.assertEqual({row[7].rsplit(".", 1)[0] for row in rows}, expected)
         self.assertEqual(len(rows), 7 * len(expected))
+        interim = InterimActualsTests.prepare(self, filenames)
+        self.assertEqual({row["task_id_key"].rsplit(".", 1)[0] for row in interim.rows(latest_updates="2")}, expected)
 
     def test_capped_task_rows_match_the_full_window(self):
         baseline, (january, february, march) = self.history(updates=3)
@@ -1626,6 +1656,255 @@ class UpdateLimitTests(Fixtures):
         })
 
 
+class InterimActualsTests(Fixtures):
+    """INTERIM WORKAROUND (2026-12): upstream Table 15 has no actual rows for In Progress activities, so table 15 rebuilds
+    them from 13_xer_taskrsrc until it does. Remove this class with the interim steps in 15_XER_RESOURCE_DISTRIBUTION.tmdl.
+
+    Expected values come from P6 (C6012 2608/2609) and from upstream's own spread of completed actuals, which the same
+    SQL reproduces for 99.1% of pair-months (read-only Athena back-test, 2026-12-18)."""
+
+    FIVE_DAY = CalendarAlignmentTests.FIVE_DAY
+    EKKA = {dt.date(2026, 8, 12): 0}
+
+    def setUp(self):
+        super().setUp()
+        self.create_tables()
+
+    def create_tables(self):
+        db = self.db
+        db.execute('ALTER TABLE prod_projectcontrols_p6."02_xer_project" ADD COLUMN IF NOT EXISTS proj_id_key VARCHAR')
+        db.execute('ALTER TABLE prod_projectcontrols_p6."02_xer_project" ADD COLUMN IF NOT EXISTS last_recalc_date VARCHAR')
+        for column in ("status_code", "calendar_id_key", "proj_id_key"):
+            db.execute('ALTER TABLE prod_projectcontrols_p6."01_xer_task" ADD COLUMN IF NOT EXISTS "' + column + '" VARCHAR')
+        self.task_columns = [row[0] for row in db.execute(
+            "SELECT column_name FROM information_schema.columns WHERE table_schema = 'prod_projectcontrols_p6' "
+            "AND table_name = '01_xer_task' ORDER BY ordinal_position").fetchall()]
+        db.execute('CREATE TABLE IF NOT EXISTS prod_projectcontrols_p6."13_xer_taskrsrc" (filename VARCHAR, task_id_key VARCHAR, '
+                   'rsrc_id_key VARCHAR, act_reg_qty VARCHAR, act_ot_qty VARCHAR, act_start_date VARCHAR, act_end_date VARCHAR)')
+        for table, columns in (("15_xer_resource_distribution", ("task_id_key", "rsrc_id_key", "is_actual")),
+                               ("12_xer_rsrc", ("rsrc_id_key", "rsrc_name", "rsrc_type", "unit_id_key")),
+                               ("14_xer_umeasure", ("unit_id_key", "unit_abbrev"))):
+            db.execute('CREATE TABLE IF NOT EXISTS prod_projectcontrols_p6."' + table + '" (filename VARCHAR)')
+            for column in columns:
+                db.execute('ALTER TABLE prod_projectcontrols_p6."' + table + '" ADD COLUMN IF NOT EXISTS "' + column + '" VARCHAR')
+        if not db.execute("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'prod_projectcontrols_p6' "
+                          "AND table_name = '11_xer_calendar_detailed'").fetchone()[0]:
+            CalendarAlignmentTests.create_calendar_table(db)
+
+    @classmethod
+    def prepare(cls, test, filenames):
+        """Give each existing snapshot one In Progress activity with eight actual units, for the scope tests."""
+        cls.create_tables(test)
+        for name in filenames:
+            test.db.execute('UPDATE prod_projectcontrols_p6."02_xer_project" SET proj_id_key = ?, last_recalc_date = ? '
+                            'WHERE filename = ?', [name + ".1", "2026-08-20 08:00", name])
+            task = cls.activity(test, name, 900)
+            cls.resource(test, name)
+            cls.assignment(test, name, task, act=8, start="2026-08-17 08:00")
+        test.rows = lambda **parameters: cls.rows(test, **parameters)
+        return test
+
+    def snapshot(self, code="C6012", tag="2608", month="2026-08-31", data="2026-08-20 08:00", programme="C"):
+        name = self.add(code, tag, month, programme)
+        self.db.execute('UPDATE prod_projectcontrols_p6."02_xer_project" SET proj_id_key = ?, last_recalc_date = ? '
+                        'WHERE filename = ?', [name + ".1", data, name])
+        return name
+
+    def activity(self, name, number, status="In Progress", calendar="1"):
+        key = f"{name}.{number}"
+        Fixtures.add_task(self, name, task_code=f"A{number}", task_id_key=key, status_code=status,
+                          calendar_id_key=f"{name}.{calendar}", proj_id_key=name + ".1")
+        return key
+
+    def assignment(self, name, task_key, rsrc="1337", act=0.0, ot=None, start="", finish=""):
+        rsrc_key = f"{name}.{rsrc}"
+        self.db.execute('INSERT INTO prod_projectcontrols_p6."13_xer_taskrsrc" VALUES (?, ?, ?, ?, ?, ?, ?)',
+                        [name, task_key, rsrc_key, str(act), ot, start, finish])
+        return rsrc_key
+
+    def resource(self, name, rsrc="1337", rsrc_type="RT_Labor", unit=None, rsrc_name="Design"):
+        unit_key = f"{name}.u{rsrc}" if unit else None
+        self.db.execute('INSERT INTO prod_projectcontrols_p6."12_xer_rsrc" (filename, rsrc_id_key, rsrc_name, rsrc_type, unit_id_key) '
+                        'VALUES (?, ?, ?, ?, ?)', [name, f"{name}.{rsrc}", rsrc_name, rsrc_type, unit_key])
+        if unit:
+            self.db.execute('INSERT INTO prod_projectcontrols_p6."14_xer_umeasure" (filename, unit_id_key, unit_abbrev) VALUES (?, ?, ?)',
+                            [name, unit_key, unit])
+
+    def calendar(self, name, week=None, exceptions=None, calendar="1"):
+        """Weekday rules plus dated exceptions stored a day early, with enough 2027 shutdown evidence for the vote."""
+        evidence = CalendarAlignmentTests.shutdown(dt.date(2027, 4, 19), dt.date(2027, 10, 1))
+        evidence.update(exceptions or {})
+        CalendarAlignmentTests.insert_calendar(self.db, name, calendar, week or self.FIVE_DAY, evidence, stored_offset=-1)
+
+    def upstream(self, name, task_key, rsrc_key, is_actual):
+        self.db.execute('INSERT INTO prod_projectcontrols_p6."15_xer_resource_distribution" (filename, task_id_key, rsrc_id_key, is_actual) '
+                        'VALUES (?, ?, ?, ?)', [name, task_key, rsrc_key, is_actual])
+
+    def rows(self, **parameters):
+        cursor = self.db.execute(duck_sql(interim_actuals_sql(**parameters)))
+        names = [column[0] for column in cursor.description]
+        return [dict(zip(names, row)) for row in cursor.fetchall()]
+
+    def spread(self, **parameters):
+        result = {}
+        for row in self.rows(**parameters):
+            key = (row["task_id_key"], str(row["distribution_month"])[:10])
+            result[key] = round(result.get(key, 0) + row["monthly_quantity"], 6)
+        return result
+
+    def basic(self, **snapshot):
+        name = self.snapshot(**snapshot)
+        self.calendar(name)
+        self.resource(name)
+        return name
+
+    def test_interim_sql_parses_as_trino(self):
+        parsed = sqlglot.parse_one(interim_actuals_sql(), read="trino")
+        names = [cte.alias_or_name for cte in parsed.args["with_"].expressions]
+        self.assertIn("kept_filenames", names)
+        self.assertIn("excluded_tasks", names)
+        self.assertIn("alignment_decisions", names)
+
+    def test_c6012_examples_spread_by_working_hours_to_the_data_date(self):
+        august = self.snapshot(tag="2608", month="2026-08-31", data="2026-08-20 08:00")
+        september = self.snapshot(tag="2609", month="2026-09-30", data="2026-09-21 08:00")
+        for name, actual in ((august, 64), (september, 240)):
+            self.calendar(name, exceptions=self.EKKA)
+            self.resource(name)
+            self.assignment(name, self.activity(name, 126890), act=actual, ot="0", start="2026-08-07 08:00")
+        self.assignment(august, self.activity(august, 26290), act=464, ot="0", start="2026-05-29 08:00")
+        self.assertEqual(self.spread(), {
+            (f"{august}.126890", "2026-08-01"): 64.0,
+            (f"{september}.126890", "2026-08-01"): 128.0,
+            (f"{september}.126890", "2026-09-01"): 112.0,
+            (f"{august}.26290", "2026-05-01"): 8.0,
+            (f"{august}.26290", "2026-06-01"): 176.0,
+            (f"{august}.26290", "2026-07-01"): 184.0,
+            (f"{august}.26290", "2026-08-01"): 96.0,
+        })
+
+    def test_rows_match_the_table_contract(self):
+        name = self.basic()
+        self.resource(name, "77", "RT_Mat", unit="m3", rsrc_name="Concrete")
+        task = self.activity(name, 1)
+        labour = self.assignment(name, task, act=8, ot="8", start="2026-08-17 08:00")
+        self.assignment(name, task, act=8, start="2026-08-17 08:00")
+        material = self.assignment(name, task, rsrc="77", act=5, start="2026-08-17 08:00")
+        rows = sorted(self.rows(), key=lambda row: row["rsrc_id_key"])
+        self.assertEqual([(row["rsrc_id_key"], row["is_actual"], str(row["distribution_month"])[:10], row["rsrc_name"],
+                           row["rsrc_type"], row["unit"], row["monthly_quantity"], row["ProjectCode"]) for row in rows], [
+            (labour, "1", "2026-08-01", "Design", "RT_Labor", "unit/time", 24.0, "C6012"),
+            (material, "1", "2026-08-01", "Concrete", "RT_Mat", "m3", 5.0, "C6012"),
+        ])
+
+    def test_upstream_actuals_switch_the_pair_off(self):
+        name = self.basic()
+        self.resource(name, "2")
+        self.resource(name, "3")
+        task = self.activity(name, 1)
+        fixed = self.assignment(name, task, act=40, start="2026-08-17 08:00")
+        loud = self.assignment(name, task, rsrc="2", act=40, start="2026-08-17 08:00")
+        still_open = self.assignment(name, task, rsrc="3", act=16, start="2026-08-17 08:00")
+        self.upstream(name, task, fixed, "1")
+        self.upstream(name, task, loud, " TRUE ")
+        self.upstream(name, task, still_open, "0")
+        self.assertEqual({row["rsrc_id_key"] for row in self.rows()}, {still_open})
+
+    def test_only_in_progress_activities_with_actual_units(self):
+        name = self.basic()
+        for number, status, actual in ((1, "In Progress", 8), (2, "Complete", 8), (3, "Not Started", 8), (4, "In Progress", 0)):
+            self.assignment(name, self.activity(name, number, status), act=actual, start="2026-08-17 08:00")
+        self.assertEqual({row["task_id_key"] for row in self.rows()}, {f"{name}.1"})
+
+    def test_flagged_activities_are_not_rebuilt(self):
+        name = self.basic()
+        flagged, kept = self.activity(name, 1), self.activity(name, 2)
+        for task in (flagged, kept):
+            self.assignment(name, task, act=8, start="2026-08-17 08:00")
+        self.assign_code(name, flagged, self.add_activity_code(name))
+        self.assertEqual({row["task_id_key"] for row in self.rows()}, {kept})
+
+    def test_data_date_hours_count_only_once_worked(self):
+        early = self.basic(tag="2609", month="2026-09-30", data="2026-09-02 08:00")
+        late = self.basic(code="C4017", tag="2609", month="2026-09-30", data="2026-09-02 17:00")
+        for name in (early, late):
+            self.assignment(name, self.activity(name, 1), act=24, start="2026-08-31 08:00")
+        self.assertEqual(self.spread(), {
+            (f"{early}.1", "2026-08-01"): 12.0, (f"{early}.1", "2026-09-01"): 12.0,
+            (f"{late}.1", "2026-08-01"): 8.0, (f"{late}.1", "2026-09-01"): 16.0,
+        })
+
+    def test_finished_assignment_uses_its_own_finish_and_clock_hours(self):
+        name = self.basic(tag="2609", month="2026-09-30", data="2026-09-21 08:00")
+        self.calendar(name, [10] * 5 + [0, 0], calendar="2")
+        eight = self.activity(name, 1)
+        ten = self.activity(name, 2, calendar="2")
+        # 8-hour days run 08:00-12:00 and 13:00-17:00, so 13:00 is four hours in; 10-hour days run 07:00-17:00.
+        self.assignment(name, eight, act=12, start="2026-08-31 08:00", finish="2026-09-01 13:00")
+        self.assignment(name, ten, act=15, start="2026-08-31 07:00", finish="2026-09-01 12:00")
+        self.assertEqual(self.spread(), {
+            (eight, "2026-08-01"): 8.0, (eight, "2026-09-01"): 4.0,
+            (ten, "2026-08-01"): 10.0, (ten, "2026-09-01"): 5.0,
+        })
+
+    def test_holidays_stored_a_day_early_are_realigned(self):
+        # Monday 31 August is a holiday the feed stores on Sunday 30; unshifted or shifted the wrong way, it would work.
+        name = self.snapshot(tag="2609", month="2026-09-30", data="2026-09-02 08:00")
+        self.calendar(name, exceptions={dt.date(2026, 8, 31): 0})
+        self.resource(name)
+        task = self.activity(name, 1)
+        self.assignment(name, task, act=16, start="2026-08-28 08:00")
+        self.assertEqual(self.spread(), {(task, "2026-08-01"): 8.0, (task, "2026-09-01"): 8.0})
+
+    def test_pair_with_an_open_row_runs_to_the_data_date(self):
+        name = self.basic(tag="2609", month="2026-09-30", data="2026-09-03 08:00")
+        task = self.activity(name, 1)
+        self.assignment(name, task, act=8, start="2026-08-31 08:00", finish="2026-08-31 17:00")
+        self.assignment(name, task, act=16, start="2026-09-01 08:00")
+        self.assertEqual(self.spread(), {(task, "2026-08-01"): 8.0, (task, "2026-09-01"): 16.0})
+
+    def test_window_without_working_hours_uses_calendar_days(self):
+        name = self.basic()
+        task = self.activity(name, 1)
+        # A weekend start and a 08:00 Data Date leave no working hours, so the two calendar days carry the units.
+        self.assignment(name, task, act=10, start="2026-07-31 18:00")
+        self.db.execute('UPDATE prod_projectcontrols_p6."02_xer_project" SET last_recalc_date = ? WHERE filename = ?',
+                        ["2026-08-01 08:00", name])
+        self.assertEqual(self.spread(), {(task, "2026-07-01"): 5.0, (task, "2026-08-01"): 5.0})
+
+    def test_start_after_the_data_date_or_missing_lands_in_the_data_date_month(self):
+        name = self.basic()
+        later, missing = self.activity(name, 1), self.activity(name, 2)
+        self.assignment(name, later, act=10, start="2026-09-03 08:00")
+        self.assignment(name, missing, act=6)
+        self.assertEqual(self.spread(), {(later, "2026-08-01"): 10.0, (missing, "2026-08-01"): 6.0})
+
+    def test_unregistered_and_unkept_snapshots_are_not_rebuilt(self):
+        old = self.add("C4017", "BL1", "2025-01-31")
+        baseline = self.add("C4017", "BL2", "2026-01-31")
+        update = self.add("C4017", "2602", "2026-02-28")
+        unknown = self.add("C1046", "2603", "2026-03-31", register=False)
+        self.prepare(self, [old, baseline, update, unknown])
+        self.assertEqual({row["task_id_key"].rsplit(".", 1)[0] for row in self.rows()}, {baseline, update})
+
+    def test_calendar_vote_is_table_11s_verbatim(self):
+        def vote(path, stop):
+            lines = [line.strip() for line in path.read_text(encoding="utf-8-sig").splitlines()]
+            start = lines.index('"), weekday_rules AS (",')
+            return lines[start:lines.index(stop, start)]
+        self.assertEqual(vote(RESOURCES, '"), interim_rules AS (",'), vote(CALENDAR, '")",'))
+
+    def test_partition_marks_and_isolates_the_interim_rows(self):
+        text = RESOURCES.read_text(encoding="utf-8-sig")
+        self.assertIn("// INTERIM WORKAROUND (2026-12)", text)
+        self.assertIn('Table.AddColumn(AthenaFinal, "IsInterimActual", each false, type logical)', text)
+        self.assertIn('Table.AddColumn(Table.SelectColumns(InterimTyped, ContractColumns), "IsInterimActual", each true, type logical)', text)
+        self.assertIn('then Table.AddColumn(AthenaWithInterim, "IsCsvSource", each false, type logical)', text)
+        self.assertIn('Table.AddColumn(fnXerCsvLoadTable("15_XER_RESOURCE_DISTRIBUTION"), "IsInterimActual", each false, type logical)', text)
+        self.assertIn('ModelColumns = List.Combine({ContractColumns, {"IsCsvSource", "IsInterimActual"}})', text)
+        self.assertIn("column IsInterimActual", text)
+
+
 if __name__ == "__main__":
     argument_parser = argparse.ArgumentParser(add_help=False)
     argument_parser.add_argument("--definition", type=Path,
@@ -1636,5 +1915,6 @@ if __name__ == "__main__":
         EXPRESSIONS = DEFINITION / "expressions.tmdl"
         TASK = DEFINITION / "tables" / "01 XER_TASK.tmdl"
         CALENDAR = DEFINITION / "tables" / "11 XER_CALENDAR_DETAILED.tmdl"
+        RESOURCES = DEFINITION / "tables" / "15_XER_RESOURCE_DISTRIBUTION.tmdl"
     sys.argv = [sys.argv[0], *unittest_arguments]
     unittest.main(verbosity=2)

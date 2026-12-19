@@ -14,7 +14,8 @@ relationships between used tables. Three references do not count as use:
 - validation scripts in scripts/: they define helpers in their own queries.
 
 Guard tables in usage_allowlist.json (refresh-time checks such as XER CSV Refresh
-Audit) are roots; allow-listed M expressions are load-disabled diagnostics.
+Audit) are roots; allow-listed M expressions are load-disabled diagnostics; audit columns
+(such as the interim Table 15 marker IsInterimActual) are roots kept for validation and removal.
 """
 from __future__ import annotations
 
@@ -160,6 +161,9 @@ def analyse(data: dict, report_refs: set, allow: dict) -> dict:
                 use(('M', table, measure_name))
             for column in tables[table].get('columns', []):
                 use(('C', table, column['name']))
+    for table, column in allow.get('auditColumns', []):
+        if table in tables:
+            use(('C', table, column))
     changed = True
     while changed:
         while stack:
